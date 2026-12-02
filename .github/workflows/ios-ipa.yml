@@ -1,0 +1,124 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package type
+        required: true
+        default: unsigned
+        type: choice
+        options: [unsigned, signed, both]
+      export_method:
+        description: Xcode export method for signed IPA
+        required: true
+        default: release-testing
+        type: choice
+        options: [release-testing, debugging, app-store-connect]
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned-ipa:
+    name: Build unsigned IPA
+    if: inputs.package == 'unsigned' || inputs.package == 'both'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned device app
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project MotionLog.xcodeproj -scheme MotionLog -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedDataUnsigned" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tee "$RUNNER_TEMP/unsigned-build.log"
+      - name: Package unsigned IPA
+        run: bash scripts/package-unsigned-ipa.sh "$RUNNER_TEMP/DerivedDataUnsigned/Build/Products/Release-iphoneos/MotionLog.app" "$RUNNER_TEMP/artifacts/MotionLog-unsigned.ipa"
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MotionLog-unsigned-${{ github.run_number }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/artifacts/MotionLog-unsigned.ipa
+            ${{ runner.temp }}/artifacts/MotionLog-unsigned.ipa.sha256
+            ${{ runner.temp }}/unsigned-build.log
+
+  signed-ipa:
+    name: Build signed IPA
+    if: inputs.package == 'signed' || inputs.package == 'both'
+    runs-on: macos-15
+    timeout-minutes: 30
+    environment: ios-signing
+    env:
+      P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+      P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+      PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+      KEYCHAIN_PASSWORD: ${{ secrets.IOS_CI_KEYCHAIN_PASSWORD }}
+      DEVELOPMENT_TEAM: ${{ secrets.IOS_DEVELOPMENT_TEAM }}
+      BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate signing secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in P12_BASE64 P12_PASSWORD PROFILE_BASE64 KEYCHAIN_PASSWORD DEVELOPMENT_TEAM BUNDLE_ID; do
+            [[ -n "${!name:-}" ]] || { echo "Missing GitHub Secret: $name" >&2; exit 1; }
+          done
+      - name: Install certificate and provisioning profile
+        id: signing
+        shell: bash
+        run: bash scripts/install-ci-signing.sh
+      - name: Archive signed app
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project MotionLog.xcodeproj -scheme MotionLog -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MotionLog.xcarchive" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            CODE_SIGN_STYLE=Manual PROVISIONING_PROFILE_SPECIFIER="${{ steps.signing.outputs.profile_uuid }}" \
+            archive | tee "$RUNNER_TEMP/signed-archive.log"
+      - name: Export signed IPA
+        shell: bash
+        env:
+          EXPORT_METHOD: ${{ inputs.export_method }}
+          PROFILE_UUID: ${{ steps.signing.outputs.profile_uuid }}
+        run: bash scripts/export-ci-ipa.sh
+      - name: Verify signed payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          IPA="$(find "$RUNNER_TEMP/signed-export" -maxdepth 1 -name '*.ipa' -print -quit)"
+          [[ -n "$IPA" ]]
+          shasum -a 256 "$IPA" | tee "$IPA.sha256"
+          unzip -q "$IPA" -d "$RUNNER_TEMP/verify-ipa"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/verify-ipa/Payload/MotionLog.app"
+      - name: Upload signed IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MotionLog-signed-${{ github.run_number }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/signed-export/*.ipa
+            ${{ runner.temp }}/signed-export/*.sha256
+            ${{ runner.temp }}/signed-archive.log
+            ${{ runner.temp }}/signed-export/ExportOptions.plist
+      - name: Remove ephemeral signing material
+        if: always()
+        shell: bash
+        run: |
+          security delete-keychain "$RUNNER_TEMP/motionlog-ci.keychain-db" 2>/dev/null || true
+          if [[ -n "${{ steps.signing.outputs.profile_uuid }}" ]]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/${{ steps.signing.outputs.profile_uuid }}.mobileprovision"
+          fi
+

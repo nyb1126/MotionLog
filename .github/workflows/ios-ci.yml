@@ -1,0 +1,67 @@
+name: iOS CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Compile and test on iOS Simulator
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Show Apple toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun simctl list runtimes
+      - name: Resolve Swift packages
+        run: |
+          set -o pipefail
+          xcodebuild -resolvePackageDependencies -project MotionLog.xcodeproj -scheme MotionLog -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages"
+      - name: Select an available iPhone simulator
+        id: simulator
+        shell: bash
+        run: bash scripts/select-simulator.sh
+      - name: Compile app and tests
+        run: |
+          set -o pipefail
+          xcodebuild -project MotionLog.xcodeproj -scheme MotionLog -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            CODE_SIGNING_ALLOWED=NO build-for-testing | tee "$RUNNER_TEMP/build-for-testing.log"
+      - name: Run unit and UI tests
+        run: |
+          set -o pipefail
+          xcrun simctl boot "${{ steps.simulator.outputs.udid }}" 2>/dev/null || true
+          xcrun simctl bootstatus "${{ steps.simulator.outputs.udid }}" -b
+          xcodebuild -project MotionLog.xcodeproj -scheme MotionLog -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            -resultBundlePath "$RUNNER_TEMP/MotionLogTests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO test-without-building | tee "$RUNNER_TEMP/tests.log"
+      - name: Upload logs and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ci-${{ github.run_number }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/build-for-testing.log
+            ${{ runner.temp }}/tests.log
+            ${{ runner.temp }}/MotionLogTests.xcresult
+

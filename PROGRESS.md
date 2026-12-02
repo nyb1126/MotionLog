@@ -1,0 +1,55 @@
+# 开发进度（由 Codex 更新）
+当前状态：已进入 M0 实施；当前主机为 Windows，无 Swift/Xcode/iOS SDK，继续完成工程与源码，Apple 平台编译、模拟器和签名验证保持 BLOCKED。
+
+云端验证策略：已配置 GitHub Actions `macos-15` 日常 CI 和手动 IPA 工作流；需要将仓库推送到 GitHub 后取得首次真实 run。以后每阶段必须用对应 commit 的云端编译、XCTest/XCUITest 结果更新本文件，不能只依赖 Windows 静态检查。
+| 阶段 | 状态 | 证据/阻塞 |
+|---|---|---|
+| M0 | PASS | T001–T003 工程、共享 Scheme、资源、真实空态导航和签名配置已创建；Windows 静态检查 PASS，Xcode 编译/签名 BLOCKED。 |
+| M1 | IN PROGRESS | SchemaV1、DTO、统一校验/计算、Repository、31 个动作 seed、辅助数据 CRUD 和首批 XCTest 已实现；XCTest NOT RUN。 |
+| M2 | IN PROGRESS | 三类录入、历史查询/详情/编辑/复制/删除、草稿恢复、单活动计时状态机已实现；Xcode/UI 测试 NOT RUN。 |
+| M3 | IN PROGRESS | 周/月/年真实统计、身体记录、目标、计划、课程包、动作库、训练模板与偏好设置已实现；课程关联、计划 occurrence 和本地通知对账已落地，个人纪录与完整统计仍未完成。 |
+| M4 | IN PROGRESS | ZIPFoundation 0.9.21 已精确锁定；四类 CSV+ZIP 系统分享已实现；完整备份 DTO、导入事务与加密尚未实现。 |
+| M5 | TODO | 未实施 |
+| M6 | TODO | Mac/账号/设备签名待确认 |
+
+每次更新附日期、任务 ID、修改文件、运行命令、实际结果、失败原因、剩余工作。下次从未完成任务继续。
+
+## 2026-12-02 M0 T001 环境检查
+
+- 主机：Windows NT 10.0.19042 x64；PowerShell 7.6.9。
+- Git：2.51.0.windows.1；仓库分支 `master`，尚无提交，现有设计资料均为用户未提交文件，开发过程中保留。
+- Apple 工具链：`xcodebuild`、`xcrun`、`swift` 均未安装，符合 Windows 环境预期。
+- Fixture：`fixtures/backup_v1.motionlog` 可读取，根目录仅含 `manifest.json` 与 `data.json`；`expected.json` 已读取。
+- 实际命令：`git status --short`、`git --version`、`swift --version`、`xcodebuild -version`、PowerShell ZIP 条目检查。
+- 结果：T001 PASS（环境已识别）；iOS 编译、模拟器、XCTest、签名和 IPA 生成 BLOCKED，待 macOS/Xcode/签名环境。
+- 开发存放约束：所有新工具、依赖、缓存与下载内容仅允许位于 `D:\owner\MotionLog` 或其子目录，禁止写入 C 盘。
+
+## 2026-12-02 M0 T002 T003 工程与基础导航
+
+- 新增 `MotionLog.xcodeproj`、共享 `MotionLog` Scheme、App/Unit Test/UI Test 三个 target、iOS 17 配置与 `Info.plist`。
+- 新增 `MotionLog/App`、`DesignSystem`、`Domain`、`Data`、`Features`、`Services`、`Resources`、测试 target 和 `scripts` 目录结构。
+- 已实现真实 SwiftData 启动：数据库失败显示重试且不清库；Release 首启不注入演示数据；动作库和 singleton 设置幂等 seed。
+- 已实现四 Tab 导航、真实空态、三类训练表单入口、历史真实查询/删除和基于已保存记录的统计图，不包含无实现按钮。
+- AppIcon 已生成并规范化为 1024×1024；SHA-256 可由 `Get-FileHash` 重验。
+- 构建脚本：`scripts/build.sh`、`scripts/export.sh`；本地签名示例：`config/Signing.xcconfig.example`；签名秘密已加入 `.gitignore`。
+- 实际检查：`scripts/verify-windows.ps1` PASS；全部 15 个 App Swift 源文件已被工程引用；Info.plist、Scheme、Asset JSON 可解析；AppIcon 尺寸 PASS。
+- NOT RUN：`xcodebuild -list`、iOS Simulator build、XCTest、XCUITest、archive、签名与真机安装。原因：Windows 无 Xcode/iOS SDK/Swift。
+- GitHub Actions：新增 `.github/workflows/ios-ci.yml`，push/PR 自动解析 SwiftPM、动态选择 iPhone 模拟器、执行 `build-for-testing` 与 `test-without-building`，并上传日志和 `.xcresult`；当前尚未推送运行，状态为 NOT RUN。
+- IPA：新增手动 `.github/workflows/ios-ipa.yml`。未签名任务生成不可直接安装的 device IPA；签名任务只从 GitHub Secrets 临时导入 P12/profile，校验 Bundle ID、导出和验证后上传 Artifact，并清理临时钥匙串。当前 Secrets/账号/profile 未提供，SIGNED IPA NOT RUN。
+- 本地验证：Python `yaml.safe_load` 对两个 workflow 解析 PASS；Git for Windows Bash 对新增及既有 6 个 shell 脚本执行 `bash -n` PASS；`scripts/verify-windows.ps1` 继续 PASS（20 个 Swift 文件语法树、3 个 Xcode target 工程解析）。仓库当前没有 Git remote，因此尚不能触发真实 GitHub-hosted macOS run。
+- M0 结论：按无 Mac 退出条件完成可实施内容；Apple 平台验证继续作为 M6 发布阻塞项保留。
+
+## 2026-12-02 M1–M4 首轮实现
+
+- M1：实现 15 个 SwiftData 实体、VersionedSchema/MigrationPlan、Workout/Swim/Strength/Cardio DTO、统一 Validator、统一 MetricCalculator、原子化 WorkoutRepository、级联删除、31 个固定 UUID 动作 seed、设置 singleton；实现身体、目标、课程包、计划、自定义动作和偏好 Repository。
+- M2：实现游泳快速/分组、力量组次、有氧表单；真实保存草稿/完成记录；首页最近记录、历史筛选/搜索、详情、编辑、复制、删除；活动训练开始/暂停/恢复/结束/冷启动恢复的持久化锚点。
+- M3：实现基于 completed 记录的周/月/年次数和时长图表；身体记录趋势及 CRUD；目标、计划、课程包、动作库和设置 CRUD。仍需补齐完整区间统计、纪录、模板、课程训练关联、计划 occurrence 与通知对账。
+- M3/T303：实现课程包余量、自动最小可用课号、手工课号校验、已完成游泳训练关联与取消关联；删除训练继续按 Repository 级联释放课时，并增加关联/释放测试源码。
+- M3/T305：按计划时区展开未来 30 天 occurrence；未生成即待完成；支持单次跳过、只关联同类型同归属日已完成训练、同一训练不可重复关联；删除训练删除 done occurrence 并恢复待完成。
+- M3/T305：新增训练模板真实闭环。编辑训练时可把结构保存为版本化 JSON 模板；模板列表支持归档和生成独立草稿；生成时使用全新训练/明细 ID，并清空完成次数、完成状态、实测结果与课程关联。新增独立草稿 XCTest 源码。
+- M3/T305：新增 `NotificationService`，使用稳定 identifier 对账未来最多 30 条计划提醒和一条备份到期提醒；启动、回前台、计划/设置变更后重建，权限拒绝时安全降级且不阻断记录。通知授权、调度与时区行为需在 iOS 真机/模拟器验证。
+- M4：核验并锁定 ZIPFoundation 0.9.21（revision `e7048f0569f0ba37df26f8357f560b9d25e9a284`），已写入工程与 `Package.resolved`。备份/恢复业务仍为未完成，未在 UI 暴露虚假入口。
+- M4/T405：实现 workouts、swim_sets、strength_sets、body_metrics 四个 CSV，UTF-8 BOM、CRLF、稳定列名、缺失留空、公式前缀防护；打包为 ZIP 后通过系统 ShareLink 导出。完整备份/恢复入口仍未暴露。
+- 新增测试：计算合同、校验、seed 幂等、同 UUID 防重复、UI 首启/打开编辑器；均为 XCTest/XCUITest 源码，当前环境 NOT RUN。
+- Windows 验证：Tree-sitter Swift 解析 20 个文件 PASS；工程资源/JSON/XML/源文件引用静态检查 PASS；PBX/OpenStep 解析 PASS（3 targets）；AppIcon 1024×1024 PASS。Tree-sitter 只验证语法结构，不证明 Swift 类型检查或 iOS SDK 编译。
+- 仍需：完成 M1 磁盘重开/关联约束测试；完成 M2 剩余交互；完成 M3/M4/M5；在 Mac 执行编译测试并修复所有编译或运行问题。

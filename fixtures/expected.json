@@ -1,0 +1,16 @@
+{
+  "sessions": 3,
+  "totalDurationSec": 7800,
+  "swimDistanceM": 250,
+  "swimMovingSec": 1200,
+  "swimPaceSecPer100m": 480,
+  "longestUnassistedM": 25,
+  "strengthVolumeKg": 1500,
+  "maxWeightKg": 50,
+  "runDistanceM": 5000,
+  "runPaceSecPerKm": 360,
+  "courseUsed": 13,
+  "courseRemaining": 9,
+  "week20261123Sessions": 2,
+  "week20261130Sessions": 1
+}

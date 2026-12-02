@@ -1,0 +1,35 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xccheckout
+*.xcscmblueprint
+*.xcresult
+
+# SwiftPM
+.build/
+.swiftpm/
+SourcePackages/
+.tools/
+
+# Signing and local configuration
+config/Signing.xcconfig
+*.p12
+*.mobileprovision
+*.cer
+*.key
+*.p8
+.signing/
+.env
+.env.*
+ExportOptions.plist
+*.ipa
+*.xcarchive
+
+# Local data and backups
+*.motionlog
+!fixtures/*.motionlog
+*.sqlite*
+.DS_Store
+Thumbs.db
