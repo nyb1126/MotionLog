@@ -22,13 +22,13 @@ enum CSVExporter {
 
     private static func workoutRows(_ workouts:[WorkoutDraft])->[[String]]{workouts.map{workout in
         let distance:Double? = switch workout.type {case .swim:MetricCalculator.swim(draft:workout).distanceM;case .cardio:workout.cardioDistanceM;case .strength:nil}
-        return [workout.id.uuidString.lowercased(),workout.type.rawValue,iso(workout.startAt),workout.zoneID,"\(workout.durationSec)",workout.movingSec.map(String.init) ?? "",distance.map(number) ?? "",workout.note]
+        return [workout.id.uuidString.lowercased(),workout.type.rawValue,iso(workout.startAt),workout.zoneID,"\(workout.durationSec)",workout.movingSec.map { String($0) } ?? "",distance.map(number) ?? "",workout.note]
     }}
     private static func swimRows(_ workouts:[WorkoutDraft])->[[String]]{workouts.filter{$0.type == .swim}.flatMap{workout in
-        if workout.swimMode == .quick{return [[workout.id.uuidString.lowercased(),workout.stroke?.rawValue ?? "","quick",workout.quickEquipment?.map(\.rawValue).joined(separator:"|") ?? "", "1",workout.quickDistanceM.map(number) ?? "",workout.movingSec.map(String.init) ?? "",workout.quickLongestM.map(number) ?? ""]]}
-        return workout.swimSets.map{set in[workout.id.uuidString.lowercased(),set.stroke.rawValue,set.drill.rawValue,set.equipment?.map(\.rawValue).joined(separator:"|") ?? "","\(set.completedRepeats)",number(set.effectiveDistanceM),set.movingSec.map(String.init) ?? "",set.longestContinuousM.map(number) ?? ""]}
+        if workout.swimMode == .quick{return [[workout.id.uuidString.lowercased(),workout.stroke?.rawValue ?? "","quick",workout.quickEquipment?.map(\.rawValue).joined(separator:"|") ?? "", "1",workout.quickDistanceM.map(number) ?? "",workout.movingSec.map { String($0) } ?? "",workout.quickLongestM.map(number) ?? ""]]}
+        return workout.swimSets.map{set in[workout.id.uuidString.lowercased(),set.stroke.rawValue,set.drill.rawValue,set.equipment?.map(\.rawValue).joined(separator:"|") ?? "","\(set.completedRepeats)",number(set.effectiveDistanceM),set.movingSec.map { String($0) } ?? "",set.longestContinuousM.map(number) ?? ""]}
     }}
-    private static func strengthRows(_ workouts:[WorkoutDraft])->[[String]]{workouts.filter{$0.type == .strength}.flatMap{workout in workout.strengthSets.map{set in[workout.id.uuidString.lowercased(),set.exerciseName,set.kind.rawValue,set.weightKg.map(number) ?? "",set.reps.map(String.init) ?? "",set.durationSec.map(String.init) ?? "",set.completed ? "true":"false"]}}}
+    private static func strengthRows(_ workouts:[WorkoutDraft])->[[String]]{workouts.filter{$0.type == .strength}.flatMap{workout in workout.strengthSets.map{set in[workout.id.uuidString.lowercased(),set.exerciseName,set.kind.rawValue,set.weightKg.map(number) ?? "",set.reps.map { String($0) } ?? "",set.durationSec.map { String($0) } ?? "",set.completed ? "true":"false"]}}}
     private static func bodyRows(_ items:[BodyMetricDTO])->[[String]]{items.map{item in[iso(item.measuredAt),item.kind.rawValue,number(item.value),bodyUnit(item.kind),item.note]}}
 
     private static func write(rows:[[String]],header:[String],to url:URL)throws{

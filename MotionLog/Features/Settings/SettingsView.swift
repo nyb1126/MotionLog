@@ -302,7 +302,7 @@ private struct DataManagementView:View {
     private func exportCSV(){isExporting=true;let workouts: [WorkoutDraft];let body:[BodyMetricDTO];do{workouts=try environment.repository.exportDrafts();body=try environment.supportingRepository.bodyMetrics()}catch{self.error=error.localizedDescription;isExporting=false;return};Task{do{let url=try await Task.detached(priority:.userInitiated){try CSVExporter.export(workouts:workouts,bodyMetrics:body)}.value;exportURL=url}catch{self.error=error.localizedDescription};isExporting=false}}
 }
 
-private struct OptionalCoursePriceField:View{ @Binding var value:Double?;@State private var text="";init(value:Binding<Double?>){_value=value;_text=State(initialValue:value.wrappedValue.map(String.init) ?? "")};var body:some View{TextField("总价（元，可选）",text:$text).keyboardType(.decimalPad).onChange(of:text){_,new in value=new.isEmpty ? nil:Double(new)}} }
+private struct OptionalCoursePriceField:View{ @Binding var value:Double?;@State private var text="";init(value:Binding<Double?>){_value=value;_text=State(initialValue:value.wrappedValue.map { String($0) } ?? "")};var body:some View{TextField("总价（元，可选）",text:$text).keyboardType(.decimalPad).onChange(of:text){_,new in value=new.isEmpty ? nil:Double(new)}} }
 private func bodyName(_ kind:BodyMetricKind)->String{switch kind{case .weight:"体重";case .bodyFat:"体脂率";case .chest:"胸围";case .waist:"腰围";case .hip:"臀围"}}
 private func bodyUnit(_ kind:BodyMetricKind)->String{switch kind{case .weight:"kg";case .bodyFat:"%";default:"cm"}}
 private func goalName(_ metric:GoalMetric)->String{switch metric{case .sessions:"训练次数";case .duration:"训练时长";case .swimDistance:"游泳距离"}}

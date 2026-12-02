@@ -29,7 +29,7 @@ struct WorkoutEditorView: View {
                 Stepper("总时长：\(durationMinutes) 分钟", value: $durationMinutes, in: 0...1440)
                 Stepper("运动时长：\(movingMinutes == 0 ? "未填写" : "\(movingMinutes) 分钟")", value: $movingMinutes, in: 0...durationMinutes)
                 TextField("场馆（可选）", text: $draft.venue)
-                Stepper("RPE：\(draft.rpe.map(String.init) ?? "未填写")", value: optionalInt($draft.rpe, defaultValue: 5), in: 1...10)
+                Stepper("RPE：\(draft.rpe.map { String($0) } ?? "未填写")", value: optionalInt($draft.rpe, defaultValue: 5), in: 1...10)
             }
 
             switch draft.type {
@@ -192,13 +192,13 @@ struct WorkoutEditorView: View {
 
 private struct OptionalDoubleField: View {
     let title: String; @Binding var value: Double?; @State private var text: String
-    init(_ title: String, value: Binding<Double?>) { self.title=title; _value=value; _text=State(initialValue:value.wrappedValue.map(String.init) ?? "") }
+    init(_ title: String, value: Binding<Double?>) { self.title=title; _value=value; _text=State(initialValue:value.wrappedValue.map { String($0) } ?? "") }
     var body: some View { TextField(title, text:$text).keyboardType(.decimalPad).onChange(of:text) { _, new in value = new.isEmpty ? nil : Double(new.replacingOccurrences(of:",", with:".")) } }
 }
 
 private struct OptionalIntField: View {
     let title: String; @Binding var value: Int?; @State private var text: String
-    init(_ title: String, value: Binding<Int?>) { self.title=title; _value=value; _text=State(initialValue:value.wrappedValue.map(String.init) ?? "") }
+    init(_ title: String, value: Binding<Int?>) { self.title=title; _value=value; _text=State(initialValue:value.wrappedValue.map { String($0) } ?? "") }
     var body: some View { TextField(title, text:$text).keyboardType(.numberPad).onChange(of:text) { _, new in value = new.isEmpty ? nil : Int(new) } }
 }
 

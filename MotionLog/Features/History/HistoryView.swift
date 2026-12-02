@@ -156,4 +156,4 @@ private struct CourseAssociationSection:View {
     private func load(){do{packs=try environment.supportingRepository.coursePacks().filter{!$0.archived};lesson=try environment.supportingRepository.courseLesson(workoutId:workoutID);if selectedPack == nil{selectedPack=packs.first{$0.remaining > 0}?.id}}catch{self.error=error.localizedDescription}}
     private func perform(_ work: () throws -> Void) { do { try work(); load() } catch { self.error = error.localizedDescription } }
 }
-private struct OptionalLessonNumber:View{@Binding var value:Int?;@State private var text="";init(value:Binding<Int?>){_value=value;_text=State(initialValue:value.wrappedValue.map(String.init) ?? "")};var body:some View{TextField("课号（留空自动选择）",text:$text).keyboardType(.numberPad).onChange(of:text){_,new in value=new.isEmpty ? nil:Int(new)}}}
+private struct OptionalLessonNumber:View{@Binding var value:Int?;@State private var text="";init(value:Binding<Int?>){_value=value;_text=State(initialValue:value.wrappedValue.map { String($0) } ?? "")};var body:some View{TextField("课号（留空自动选择）",text:$text).keyboardType(.numberPad).onChange(of:text){_,new in value=new.isEmpty ? nil:Int(new)}}}

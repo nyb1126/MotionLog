@@ -52,6 +52,8 @@
 - 第三次修复：将 `ONLY_ACTIVE_ARCH = YES` 提升到项目 Debug 配置，使 App、Unit Tests 和 UI Tests 使用同一当前模拟器架构；Actions 运行时从已弃用 Node 20 的 `checkout@v4`/`upload-artifact@v4` 更新到 Node 24 的 `checkout@v7`/`upload-artifact@v6`。待下一 commit 云端复验。
 - 第四次验证：commit `6b582c835bffe1b22416846001cc2472c6ca2fe3`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46820851231`；架构错误与 Actions 弃用警告均消失，编译推进到业务 View，因 Home/History 中捕获 Repository 异常的 helper 错将闭包声明为非 throwing 而 FAIL，测试未启动。
 - 第四次修复：扫描并统一 Home、History、Settings 中全部同模式 helper 为 `() throws -> Void`；Unit/UI Test Debug target 显式设为当前架构和 `-Onone`。待下一 commit 云端复验。
+- 第五次验证：commit `6c1006ea02f3c91054b462a3cb9a5636c4f7e9a5`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46821406346`；前一轮 throwing helper 错误已消失，编译推进到可选数值输入控件，因两处 `Double?` 使用 `map(String.init)` 导致重载歧义而 FAIL（exit 65），测试未启动。
+- 第五次修复：将 UI 与 CSV 导出中的同类可选数值字符串转换统一改为显式闭包 `map { String($0) }`，消除 Swift 工具链重载推断歧义。待下一 commit 云端复验。
 
 ## 2026-12-02 M1–M4 首轮实现
 
