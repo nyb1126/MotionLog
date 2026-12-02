@@ -50,6 +50,8 @@
 - 第二次修复：App 入口导入 SwiftData；通过 `Schema(versionedSchema:)` 创建实际 Schema，并让 App 与测试使用 `ModelContainer(for: Schema, migrationPlan:, configurations:)`；对 SwiftData 的非 Sendable schema 版本值使用协议要求范围内的 `nonisolated(unsafe)`。待下一 commit 云端复验。
 - 第三次验证：commit `634c1841b0b00e0dd8a9a81e2fbff2e3f862aa7b`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46820281235`，App 已成功编译到测试 target；随后单元测试 target 请求 x86_64 模块，而 App 因 target Debug xcconfig 只生成 arm64，`build-for-testing` FAIL，测试未启动。完整 Artifact 下载到忽略目录 `build/ci3` 分析。
 - 第三次修复：将 `ONLY_ACTIVE_ARCH = YES` 提升到项目 Debug 配置，使 App、Unit Tests 和 UI Tests 使用同一当前模拟器架构；Actions 运行时从已弃用 Node 20 的 `checkout@v4`/`upload-artifact@v4` 更新到 Node 24 的 `checkout@v7`/`upload-artifact@v6`。待下一 commit 云端复验。
+- 第四次验证：commit `6b582c835bffe1b22416846001cc2472c6ca2fe3`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46820851231`；架构错误与 Actions 弃用警告均消失，编译推进到业务 View，因 Home/History 中捕获 Repository 异常的 helper 错将闭包声明为非 throwing 而 FAIL，测试未启动。
+- 第四次修复：扫描并统一 Home、History、Settings 中全部同模式 helper 为 `() throws -> Void`；Unit/UI Test Debug target 显式设为当前架构和 `-Onone`。待下一 commit 云端复验。
 
 ## 2026-12-02 M1–M4 首轮实现
 

@@ -95,7 +95,7 @@ struct ActiveSessionView:View {
         .sheet(item:$reviewDraft,onDismiss:{try? environment.refresh()}){draft in NavigationStack{WorkoutEditorView(environment:environment,draft:draft)}}
         .alert("计时操作失败",isPresented:Binding(get:{errorMessage != nil},set:{if !$0{errorMessage=nil}})){Button("好",role:.cancel){}}message:{Text(errorMessage ?? "未知错误")}
     }
-    private func action(_ operation:()->Void){do{try operation()}catch{errorMessage=error.localizedDescription}}
+    private func action(_ operation: () throws -> Void) { do { try operation() } catch { errorMessage = error.localizedDescription } }
     private func timeText(_ seconds:Int)->String{String(format:"%02d:%02d:%02d",seconds/3600,(seconds%3600)/60,seconds%60)}
 }
 

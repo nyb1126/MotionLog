@@ -40,7 +40,7 @@ private struct BodyListView:View {
     @Bindable var environment:AppEnvironment;@State private var items:[BodyMetricDTO]=[];@State private var adding=false;@State private var error:String?
     var body:some View { List { if items.isEmpty{ContentUnavailableView("没有身体记录",systemImage:"figure",description:Text("记录真实测量值，不推测未测量指标。"))} else { Chart(items){item in LineMark(x:.value("日期",item.measuredAt),y:.value("值",item.value)).foregroundStyle(by:.value("指标",bodyName(item.kind)))}.frame(height:220);ForEach(items){item in LabeledContent("\(bodyName(item.kind)) · \(item.measuredAt.formatted(date:.abbreviated,time:.omitted))",value:"\(item.value.formatted()) \(bodyUnit(item.kind))").swipeActions{Button("删除",role:.destructive){perform{try environment.supportingRepository.deleteBodyMetric(item.id)}}}} } }.navigationTitle("身体记录").toolbar{Button("新增",systemImage:"plus"){adding=true}}.sheet(isPresented:$adding,onDismiss:load){NavigationStack{BodyEditorView(environment:environment)}}.task{load()}.alert("操作失败",isPresented:Binding(get:{error != nil},set:{if !$0{error=nil}})){Button("好",role:.cancel){}}message:{Text(error ?? "未知错误")} }
     private func load(){do{items=try environment.supportingRepository.bodyMetrics()}catch{self.error=error.localizedDescription}}
-    private func perform(_ work:()->Void){do{try work();load()}catch{self.error=error.localizedDescription}}
+    private func perform(_ work: () throws -> Void) { do { try work(); load() } catch { self.error = error.localizedDescription } }
 }
 
 private struct BodyEditorView:View {
@@ -51,7 +51,7 @@ private struct BodyEditorView:View {
 private struct GoalListView:View {
     @Bindable var environment:AppEnvironment;@State private var items:[GoalDTO]=[];@State private var adding=false;@State private var error:String?
     var body:some View{List{if items.isEmpty{ContentUnavailableView("没有目标",systemImage:"target",description:Text("可设置每周或每月次数、时长及游泳距离目标。"))}else{ForEach(items){item in VStack(alignment:.leading){Text(goalName(item.metric)).font(.headline);Text("\(item.period == .week ? "每周":"每月") · \(item.targetValue.formatted()) \(goalUnit(item.metric))").foregroundStyle(.secondary)}.swipeActions{Button("删除",role:.destructive){perform{try environment.supportingRepository.deleteGoal(item.id)}}}}}}.navigationTitle("目标").toolbar{Button("新增",systemImage:"plus"){adding=true}}.sheet(isPresented:$adding,onDismiss:load){NavigationStack{GoalEditorView(environment:environment)}}.task{load()}.alert("操作失败",isPresented:Binding(get:{error != nil},set:{if !$0{error=nil}})){Button("好",role:.cancel){}}message:{Text(error ?? "未知错误")}}
-    private func load(){do{items=try environment.supportingRepository.goals()}catch{self.error=error.localizedDescription}};private func perform(_ work:()->Void){do{try work();load()}catch{self.error=error.localizedDescription}}
+    private func load(){do{items=try environment.supportingRepository.goals()}catch{self.error=error.localizedDescription}};private func perform(_ work: () throws -> Void){do{try work();load()}catch{self.error=error.localizedDescription}}
 }
 
 private struct GoalEditorView:View {
@@ -62,7 +62,7 @@ private struct GoalEditorView:View {
 private struct CourseListView:View {
     @Bindable var environment:AppEnvironment;@State private var items:[CoursePackDTO]=[];@State private var adding=false;@State private var error:String?
     var body:some View{List{if items.isEmpty{ContentUnavailableView("没有课程包",systemImage:"graduationcap",description:Text("添加实际购买或赠送的游泳课时。"))}else{ForEach(items){item in VStack(alignment:.leading,spacing:4){Text(item.name).font(.headline);Text("总计 \(item.total) · 已用 \(item.used) · 剩余 \(item.remaining)").foregroundStyle(item.remaining < 0 ? Color.red:Color.secondary);if let price=item.priceFen{Text("总价 ¥\(Double(price)/100,format:.number.precision(.fractionLength(2)))").font(.caption)}}.swipeActions{Button("归档"){perform{try environment.supportingRepository.archiveCoursePack(item.id)}}}}}}.navigationTitle("学泳课程").toolbar{Button("新增",systemImage:"plus"){adding=true}}.sheet(isPresented:$adding,onDismiss:load){NavigationStack{CourseEditorView(environment:environment)}}.task{load()}.alert("操作失败",isPresented:Binding(get:{error != nil},set:{if !$0{error=nil}})){Button("好",role:.cancel){}}message:{Text(error ?? "未知错误")}}
-    private func load(){do{items=try environment.supportingRepository.coursePacks().filter{!$0.archived}}catch{self.error=error.localizedDescription}};private func perform(_ work:()->Void){do{try work();load()}catch{self.error=error.localizedDescription}}
+    private func load(){do{items=try environment.supportingRepository.coursePacks().filter{!$0.archived}}catch{self.error=error.localizedDescription}};private func perform(_ work: () throws -> Void){do{try work();load()}catch{self.error=error.localizedDescription}}
 }
 
 private struct CourseEditorView:View {
@@ -221,7 +221,7 @@ private struct PlanEditorView:View {
 private struct ExerciseLibraryView:View {
     @Bindable var environment:AppEnvironment;@State private var adding=false;@State private var error:String?
     var body:some View{List{ForEach(Dictionary(grouping:environment.exercises,by:\.muscle).keys.sorted(),id:\.self){muscle in Section(muscle){ForEach(environment.exercises.filter{$0.muscle == muscle}){exercise in HStack{VStack(alignment:.leading){Text(exercise.name);Text("\(exercise.equipment) · \(exercise.metricMode.rawValue)").font(.caption).foregroundStyle(.secondary)};Spacer();if exercise.isBuiltin{Text("内置").font(.caption).foregroundStyle(.secondary)}}.swipeActions{if !exercise.isBuiltin{Button("归档"){perform{try environment.supportingRepository.archiveExercise(exercise.id)}}}}}}}}.navigationTitle("动作库").toolbar{Button("自定义",systemImage:"plus"){adding=true}}.sheet(isPresented:$adding,onDismiss:{try? environment.refresh()}){NavigationStack{ExerciseEditorView(environment:environment)}}.alert("操作失败",isPresented:Binding(get:{error != nil},set:{if !$0{error=nil}})){Button("好",role:.cancel){}}message:{Text(error ?? "未知错误")}}
-    private func perform(_ work:()->Void){do{try work();try environment.refresh()}catch{self.error=error.localizedDescription}}
+    private func perform(_ work: () throws -> Void){do{try work();try environment.refresh()}catch{self.error=error.localizedDescription}}
 }
 
 private struct TemplateListView: View {
