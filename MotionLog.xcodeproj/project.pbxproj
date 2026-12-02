@@ -121,7 +121,7 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		I00100000000000000000001 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos;}; name = Debug; };
+		I00100000000000000000001 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; ONLY_ACTIVE_ARCH = YES; SDKROOT = iphoneos;}; name = Debug; };
 		I00100000000000000000002 = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; SDKROOT = iphoneos;}; name = Release; };
 		I00100000000000000000003 = {isa = XCBuildConfiguration; baseConfigurationReference = B00100000000000000000015; buildSettings = {GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = MotionLog/Info.plist; PRODUCT_NAME = "$(TARGET_NAME)";}; name = Debug; };
 		I00100000000000000000004 = {isa = XCBuildConfiguration; baseConfigurationReference = B00100000000000000000016; buildSettings = {GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = MotionLog/Info.plist; PRODUCT_NAME = "$(TARGET_NAME)";}; name = Release; };

@@ -48,6 +48,8 @@
 - 修复：拆分并规范赋值语句；把 schema 版本改为不可变 `static let`；Debug 显式使用 `-Onone` 和 single-file 编译。待下一 commit 云端复验。
 - 第二次验证：commit `73b5b26980355db64393390d1a959dc0efcab5bf`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46819887858`，Xcode 16.4 `build-for-testing` 再次 FAIL（exit 65），测试未启动。前一轮 4 个解析错误已消失；新错误为 App 入口未导入 SwiftData，及 `ModelContainer` 错把 `VersionedSchema.Type` 当作模型类型传入。
 - 第二次修复：App 入口导入 SwiftData；通过 `Schema(versionedSchema:)` 创建实际 Schema，并让 App 与测试使用 `ModelContainer(for: Schema, migrationPlan:, configurations:)`；对 SwiftData 的非 Sendable schema 版本值使用协议要求范围内的 `nonisolated(unsafe)`。待下一 commit 云端复验。
+- 第三次验证：commit `634c1841b0b00e0dd8a9a81e2fbff2e3f862aa7b`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46820281235`，App 已成功编译到测试 target；随后单元测试 target 请求 x86_64 模块，而 App 因 target Debug xcconfig 只生成 arm64，`build-for-testing` FAIL，测试未启动。完整 Artifact 下载到忽略目录 `build/ci3` 分析。
+- 第三次修复：将 `ONLY_ACTIVE_ARCH = YES` 提升到项目 Debug 配置，使 App、Unit Tests 和 UI Tests 使用同一当前模拟器架构；Actions 运行时从已弃用 Node 20 的 `checkout@v4`/`upload-artifact@v4` 更新到 Node 24 的 `checkout@v7`/`upload-artifact@v6`。待下一 commit 云端复验。
 
 ## 2026-12-02 M1–M4 首轮实现
 

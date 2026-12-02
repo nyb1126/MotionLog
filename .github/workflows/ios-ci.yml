@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Show Apple toolchain
         run: |
           sw_vers
@@ -55,7 +55,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO test-without-building | tee "$RUNNER_TEMP/tests.log"
       - name: Upload logs and test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ios-ci-${{ github.run_number }}
           if-no-files-found: warn

@@ -26,7 +26,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build unsigned device app
         run: |
           set -o pipefail
@@ -39,7 +39,7 @@ jobs:
       - name: Package unsigned IPA
         run: bash scripts/package-unsigned-ipa.sh "$RUNNER_TEMP/DerivedDataUnsigned/Build/Products/Release-iphoneos/MotionLog.app" "$RUNNER_TEMP/artifacts/MotionLog-unsigned.ipa"
       - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: MotionLog-unsigned-${{ github.run_number }}
           retention-days: 14
@@ -63,7 +63,7 @@ jobs:
       DEVELOPMENT_TEAM: ${{ secrets.IOS_DEVELOPMENT_TEAM }}
       BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate signing secrets
         shell: bash
         run: |
@@ -103,7 +103,7 @@ jobs:
           unzip -q "$IPA" -d "$RUNNER_TEMP/verify-ipa"
           codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/verify-ipa/Payload/MotionLog.app"
       - name: Upload signed IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: MotionLog-signed-${{ github.run_number }}
           retention-days: 14
