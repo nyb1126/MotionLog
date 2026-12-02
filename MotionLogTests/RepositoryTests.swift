@@ -5,8 +5,7 @@ import SwiftData
 @MainActor
 final class RepositoryTests: XCTestCase {
     func testSeedIsIdempotentAndSettingsSingletonExists() throws {
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: MotionLogSchemaV1.self, configurations: configuration)
+        let container = try makeContainer()
         let repository = WorkoutRepository(container: container)
         try repository.prepareStore()
         try repository.prepareStore()
@@ -16,8 +15,7 @@ final class RepositoryTests: XCTestCase {
     }
 
     func testSavingSameUUIDUpdatesInsteadOfDuplicating() throws {
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: MotionLogSchemaV1.self, configurations: configuration)
+        let container = try makeContainer()
         let now = Date()
         let repository = WorkoutRepository(container: container, clock: FixedClock(date: now))
         try repository.prepareStore()
@@ -36,8 +34,7 @@ final class RepositoryTests: XCTestCase {
     }
 
     func testCourseAssociationConsumesAndReleasesOneLesson() throws {
-        let configuration=ModelConfiguration(isStoredInMemoryOnly:true,cloudKitDatabase:.none)
-        let container=try ModelContainer(for:MotionLogSchemaV1.self,configurations:configuration)
+        let container = try makeContainer()
         let now=Date();let workouts=WorkoutRepository(container:container,clock:FixedClock(date:now));let support=SupportingRepository(container:container,clock:FixedClock(date:now));try workouts.prepareStore()
         try support.saveCoursePack(name:"测试包",purchased:2,bonus:1,priorUsed:1,purchasedAt:now,priceFen:nil,note:"")
         let pack=try XCTUnwrap(support.coursePacks().first)
@@ -51,8 +48,7 @@ final class RepositoryTests: XCTestCase {
     }
 
     func testWeeklyPlanExpandsMondayWednesdayAndSkipIsSingleOccurrence() throws {
-        let configuration=ModelConfiguration(isStoredInMemoryOnly:true,cloudKitDatabase:.none)
-        let container=try ModelContainer(for:MotionLogSchemaV1.self,configurations:configuration)
+        let container = try makeContainer()
         let start=ISO8601DateFormatter().date(from:"2026-11-30T02:00:00Z")!
         let support=SupportingRepository(container:container,clock:FixedClock(date:start));try ExerciseSeed.apply(to:ModelContext(container),now:start)
         try support.savePlan(title:"每周跑步",type:.cardio,startDay:"2026-11-30",endDay:nil,hour:10,minute:0,weekdays:[1,3],reminderEnabled:false,leadMinutes:15,note:"")
@@ -63,8 +59,7 @@ final class RepositoryTests: XCTestCase {
     }
 
     func testTemplateCreatesIndependentDraftsAndClearsCompletion() throws {
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        let container = try ModelContainer(for: MotionLogSchemaV1.self, configurations: configuration)
+        let container = try makeContainer()
         let support = SupportingRepository(container: container, clock: FixedClock(date: Date(timeIntervalSince1970: 1_800_000_000)))
         let exerciseID = UUID()
         var source = WorkoutDraft(type: .strength)
@@ -85,5 +80,19 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(first.status, .draft)
         XCTAssertEqual(first.strengthSets.first?.completed, false)
         XCTAssertEqual(first.strengthSets.first?.weightKg, 30)
+    }
+
+    private func makeContainer() throws -> ModelContainer {
+        let schema = Schema(versionedSchema: MotionLogSchemaV1.self)
+        let configuration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: true,
+            cloudKitDatabase: .none
+        )
+        return try ModelContainer(
+            for: schema,
+            migrationPlan: MotionLogMigrationPlan.self,
+            configurations: [configuration]
+        )
     }
 }

@@ -16,8 +16,18 @@ final class AppBootstrap {
         defer { isLoading = false }
         do {
             let isUITesting = ProcessInfo.processInfo.arguments.contains("-ui-testing-reset-store")
-            let configuration = ModelConfiguration("MotionLog", isStoredInMemoryOnly: isUITesting, cloudKitDatabase: .none)
-            let container = try ModelContainer(for: MotionLogSchemaV1.self, migrationPlan: MotionLogMigrationPlan.self, configurations: configuration)
+            let schema = Schema(versionedSchema: MotionLogSchemaV1.self)
+            let configuration = ModelConfiguration(
+                "MotionLog",
+                schema: schema,
+                isStoredInMemoryOnly: isUITesting,
+                cloudKitDatabase: .none
+            )
+            let container = try ModelContainer(
+                for: schema,
+                migrationPlan: MotionLogMigrationPlan.self,
+                configurations: [configuration]
+            )
             let environment = try AppEnvironment(container: container)
             self.environment = environment
             self.errorMessage = nil

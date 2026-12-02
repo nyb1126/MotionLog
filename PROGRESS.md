@@ -46,6 +46,8 @@
 - 结果：FAIL，`build-for-testing` 退出码 65，单元测试和 UI 测试未启动。
 - 根因：`WorkoutRepository.swift:105` 与 `HistoryView.swift:138` 的 `.active/.timer/.draft/.manual` 赋值缺少一致空格，Swift parser 报 4 个错误；`SchemaV1.versionIdentifier` 另有严格并发警告。
 - 修复：拆分并规范赋值语句；把 schema 版本改为不可变 `static let`；Debug 显式使用 `-Onone` 和 single-file 编译。待下一 commit 云端复验。
+- 第二次验证：commit `73b5b26980355db64393390d1a959dc0efcab5bf`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46819887858`，Xcode 16.4 `build-for-testing` 再次 FAIL（exit 65），测试未启动。前一轮 4 个解析错误已消失；新错误为 App 入口未导入 SwiftData，及 `ModelContainer` 错把 `VersionedSchema.Type` 当作模型类型传入。
+- 第二次修复：App 入口导入 SwiftData；通过 `Schema(versionedSchema:)` 创建实际 Schema，并让 App 与测试使用 `ModelContainer(for: Schema, migrationPlan:, configurations:)`；对 SwiftData 的非 Sendable schema 版本值使用协议要求范围内的 `nonisolated(unsafe)`。待下一 commit 云端复验。
 
 ## 2026-12-02 M1–M4 首轮实现
 
