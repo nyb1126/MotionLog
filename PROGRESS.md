@@ -39,6 +39,14 @@
 - 本地验证：Python `yaml.safe_load` 对两个 workflow 解析 PASS；Git for Windows Bash 对新增及既有 6 个 shell 脚本执行 `bash -n` PASS；`scripts/verify-windows.ps1` 继续 PASS（20 个 Swift 文件语法树、3 个 Xcode target 工程解析）。仓库当前没有 Git remote，因此尚不能触发真实 GitHub-hosted macOS run。
 - M0 结论：按无 Mac 退出条件完成可实施内容；Apple 平台验证继续作为 M6 发布阻塞项保留。
 
+## 2026-12-02 GitHub Actions 首次云端验证
+
+- Commit：`2b5baca28363b71ed0907404b40e37d963828e8b`；Workflow：`iOS CI #1`；Run：`https://github.com/nyb1126/MotionLog/actions/runs/46819210296`。
+- 环境：GitHub-hosted `macos-15`，Xcode 16.4，iPhone Simulator SDK 18.5。
+- 结果：FAIL，`build-for-testing` 退出码 65，单元测试和 UI 测试未启动。
+- 根因：`WorkoutRepository.swift:105` 与 `HistoryView.swift:138` 的 `.active/.timer/.draft/.manual` 赋值缺少一致空格，Swift parser 报 4 个错误；`SchemaV1.versionIdentifier` 另有严格并发警告。
+- 修复：拆分并规范赋值语句；把 schema 版本改为不可变 `static let`；Debug 显式使用 `-Onone` 和 single-file 编译。待下一 commit 云端复验。
+
 ## 2026-12-02 M1–M4 首轮实现
 
 - M1：实现 15 个 SwiftData 实体、VersionedSchema/MigrationPlan、Workout/Swim/Strength/Cardio DTO、统一 Validator、统一 MetricCalculator、原子化 WorkoutRepository、级联删除、31 个固定 UUID 动作 seed、设置 singleton；实现身体、目标、课程包、计划、自定义动作和偏好 Repository。

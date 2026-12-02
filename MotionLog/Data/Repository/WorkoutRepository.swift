@@ -102,7 +102,11 @@ final class WorkoutRepository {
 
     func startTimer(_ input: WorkoutDraft) throws -> ActiveSessionSnapshot {
         if try activeSession() != nil { throw AppError.validation([.init(field:"activeSession",code:"duplicate",message:"已有一项训练正在进行，请先完成或保留该训练")]) }
-        var draft=input; draft.status=.active; draft.source=.timer; draft.durationSec=0; draft.endAt=nil
+        var draft = input
+        draft.status = .active
+        draft.source = .timer
+        draft.durationSec = 0
+        draft.endAt = nil
         _ = try save(draft)
         let now=clock.now()
         let timer=ActiveTimerModel(workoutId:draft.id,accumulatedSec:0,runningSince:now,restEndAt:nil,lastSavedAt:now)

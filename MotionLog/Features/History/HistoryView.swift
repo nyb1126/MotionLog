@@ -135,7 +135,12 @@ struct WorkoutDetailView: View {
 
     private func load() { do { draft=try environment.repository.fetchDraft(id:workoutID) } catch { errorMessage=error.localizedDescription } }
     private func copied(_ source:WorkoutDraft) -> WorkoutDraft {
-        var copy=source; copy.id=UUID(); copy.status=.draft; copy.startAt=Date(); copy.endAt=nil; copy.source=.manual
+        var copy = source
+        copy.id = UUID()
+        copy.status = .draft
+        copy.startAt = Date()
+        copy.endAt = nil
+        copy.source = .manual
         copy.swimSets=copy.swimSets.map{var set=$0;set.id=UUID();set.completedRepeats=0;set.actualDistanceM=nil;set.movingSec=nil;set.longestContinuousM=nil;return set}
         copy.strengthSets=copy.strengthSets.map{var set=$0;set.id=UUID();set.completed=false;return set}
         return copy

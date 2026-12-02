@@ -118,7 +118,7 @@ import SwiftData
 }
 
 enum MotionLogSchemaV1: VersionedSchema {
-    static var versionIdentifier = Schema.Version(1, 0, 0)
+    static let versionIdentifier = Schema.Version(1, 0, 0)
     static var models: [any PersistentModel.Type] { [WorkoutModel.self, SwimDetailModel.self, SwimSetModel.self, ExerciseModel.self, StrengthSetModel.self, CardioDetailModel.self, BodyMetricModel.self, GoalModel.self, CoursePackModel.self, CourseLessonModel.self, TemplateModel.self, PlanModel.self, PlanOccurrenceModel.self, ActiveTimerModel.self, SettingsModel.self] }
 }
 
