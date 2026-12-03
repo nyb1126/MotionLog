@@ -47,7 +47,7 @@ struct SwimSetDraft: Identifiable, Codable, Hashable, Sendable {
     var id = UUID()
     var stroke: SwimStroke = .freestyle
     var drill: SwimDrill = .full
-    var equipment: [SwimEquipment]? = []
+    var equipment: [SwimEquipment]? = nil
     var plannedRepeats = 1
     var completedRepeats = 1
     var repDistanceM = 25.0
@@ -101,7 +101,7 @@ struct WorkoutDraft: Identifiable, Codable, Sendable {
     var stroke: SwimStroke?
     var quickDistanceM: Double?
     var quickLongestM: Double?
-    var quickEquipment: [SwimEquipment]? = []
+    var quickEquipment: [SwimEquipment]? = nil
     var coachNote = ""
     var breathingScore: Int?
     var kickScore: Int?

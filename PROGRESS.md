@@ -140,3 +140,6 @@
 - A13 首轮修复验证：远端 commit `4d8dd57`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47065904917` 在编译阶段失败；原因是 `pauseTimer()` 增加前置校验后缺少显式 `return`，已修复并待复验。隐私/密钥扫描仍为 PASS，Release 与测试因编译失败未运行。
 - A13 修复复验：远端 commit `dbb70b7`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47066307904` SUCCESS；隐私/密钥扫描、Debug 编译、无签名 Release 构建、25 个 Unit/Repository XCTest 与 3 个 XCUITest 全部 PASS，压力统计 `0.1478s`。
 - 继续补强 A20–A23：新增同 UUID 冲突默认保留本地、覆盖恢复删除本地额外聚合、孤儿课程引用恢复前拒绝且原库不变、活动计时阻断恢复，以及加密备份截断/认证 tag 篡改拒绝测试，待云端验证。
+- A20–A23 补强验证：远端 commit `cd0312c`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47067231155` SUCCESS；隐私/密钥扫描、Debug/无签名 Release 构建、扩展后的 Unit/Repository XCTest 与 3 个 XCUITest 全部 PASS。
+- A06 交互审计发现游泳快速总量与分组模式可直接切换，缺少规范要求的替换确认/撤销；已增加有数据时的确认、切换时清理另一模式数据、保存前一键撤销，并补充半趟实际距离与 0 完成组统计回归，待云端验证。
+- A05 审计发现新建快速记录和分组把器材默认成空数组，会把“未知”误当“明确无辅助”；默认值已改为 `nil`，仅在用户主动开启“明确无辅助器材”后写入空数组。
