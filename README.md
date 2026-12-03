@@ -8,6 +8,8 @@ SwiftPM 依赖仅包含 ZIPFoundation 0.9.21，并已精确锁定在 `Package.re
 
 云端编译采用 GitHub Actions macOS runner：每次 push/PR 自动执行隐私扫描、Swift 编译、无签名 Release 构建、单元测试和 iOS 模拟器 UI 测试；手动工作流可生成未签名 IPA，或使用 GitHub Secrets 注入证书生成正式签名 IPA。配置、Artifacts 下载、Windows 安装与更新步骤见 `GITHUB_ACTIONS.md`；每次真实结果见 `PROGRESS.md`。未签名 IPA 不能直接安装，且模拟器通过不能替代真机签名验收。
 
+当前已生成的未签名设备包、SHA-256 与构建日志位于项目内 `artifacts/`（该目录不会提交 Git）。必须按 `GITHUB_ACTIONS.md` 配置真实签名后才能安装到 iPhone。
+
 ## 产品目标
 个人多运动日志，覆盖手工记录、实时训练、游泳学习、身体管理、训练计划、统计和换机迁移。不需要 Apple Watch 或网络。参考 Apple Fitness 的摘要与趋势、Hevy 的组次、MySwimPro 的游泳分段、Strava 的历史日志；只借鉴交互思路，不复制品牌素材。
 

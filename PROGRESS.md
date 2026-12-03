@@ -152,3 +152,5 @@
 
 - 准备触发 `.github/workflows/ios-ipa.yml` 的 `unsigned` 任务，生成不可直接安装但可供 Windows 后续侧载签名的 Release iphoneos IPA、SHA-256 与构建日志；产物下载到项目内 `artifacts/`，不写入 C 盘。
 - 正式签名 job 已配置 GitHub Secrets/Environment 注入及临时钥匙串清理；当前未提供有效证书、P12 密码、provisioning profile、Team ID、正式 Bundle ID 和目标设备 UDID，因此正式签名 IPA、A29–A31 真机安装/升级/换机验收继续标记 NOT RUN。
+- M5 收尾仓库验证：远端 commit `0faf298`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47070147402` SUCCESS；最终仓库 tree 的隐私扫描、Debug/无签名 Release 构建、Unit/Repository XCTest 与 3 个 XCUITest 全部 PASS。
+- T601 未签名设备包：手动工作流 Run `https://github.com/nyb1126/MotionLog/actions/runs/47070698103` SUCCESS；`Build unsigned IPA` 的 Release iphoneos 编译、封装和 Artifact 上传均 PASS，签名 job 按输入跳过。产物已下载至 `D:\owner\MotionLog\artifacts\MotionLog-unsigned.ipa`（2,160,504 bytes），SHA-256 `059aa355f237adb6e44739b6e4bed44562ff51c77370454c150dee461f12cc43` 与工作流生成值一致；ZIP 结构包含 `Payload/MotionLog.app/MotionLog`。该包未签名，不能直接安装。
