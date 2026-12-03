@@ -82,4 +82,71 @@ final class MotionLogTests: XCTestCase {
         XCTAssertEqual(CSVExporter.escapedField("=SUM(1,2)"), "\"'=SUM(1,2)\"")
         XCTAssertEqual(CSVExporter.escapedField("@cmd"), "\"'@cmd\"")
     }
+
+    func testFixtureAnalyticsMatchesExpectedContractAndRecomputesAfterDeletion() throws {
+        let drafts = fixtureDrafts()
+        let all = MetricCalculator.analytics(
+            drafts: drafts,
+            range: AnalyticsDateRange(startDay: "2026-11-23", endDay: "2026-11-30")
+        )
+        XCTAssertEqual(all.sessions, 3)
+        XCTAssertEqual(all.totalDurationSec, 7_800)
+        XCTAssertEqual(all.swimDistanceM, 250)
+        XCTAssertEqual(all.swimMovingSec, 1_200)
+        XCTAssertEqual(all.swimPaceSecPer100M, 480)
+        XCTAssertEqual(all.longestUnassistedM, 25)
+        XCTAssertEqual(all.strengthVolumeKg, 1_500)
+        XCTAssertEqual(all.strengthRecords.first?.maxWeightKg, 50)
+        XCTAssertEqual(all.cardioDistanceBySubtype[.run], 5_000)
+        XCTAssertEqual(all.runWalkPaceSecPerKm, 360)
+
+        let firstWeek = MetricCalculator.analytics(drafts: drafts, range: AnalyticsDateRange(startDay: "2026-11-23", endDay: "2026-11-29"))
+        let secondWeek = MetricCalculator.analytics(drafts: drafts, range: AnalyticsDateRange(startDay: "2026-11-30", endDay: "2026-12-06"))
+        XCTAssertEqual(firstWeek.sessions, 2)
+        XCTAssertEqual(secondWeek.sessions, 1)
+
+        let afterDeletingSwim = MetricCalculator.analytics(drafts: Array(drafts.dropFirst()), range: AnalyticsDateRange(startDay: "2026-11-23", endDay: "2026-11-30"))
+        XCTAssertEqual(afterDeletingSwim.sessions, 2)
+        XCTAssertEqual(afterDeletingSwim.swimDistanceM, 0)
+        XCTAssertNil(afterDeletingSwim.swimPaceSecPer100M)
+        XCTAssertNil(afterDeletingSwim.longestUnassistedM)
+    }
+
+    func testAnalyticsUsesSavedTimeZoneAndPreviousZeroHasNoComparison() throws {
+        var draft = WorkoutDraft(type: .cardio)
+        draft.status = .completed
+        draft.startAt = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-11-29T16:30:00Z"))
+        draft.endAt = draft.startAt.addingTimeInterval(600)
+        draft.zoneID = "Asia/Shanghai"
+        draft.durationSec = 600
+        let report = MetricCalculator.analytics(
+            drafts: [draft],
+            range: AnalyticsDateRange(startDay: "2026-11-30", endDay: "2026-11-30"),
+            previousRange: AnalyticsDateRange(startDay: "2026-11-29", endDay: "2026-11-29")
+        )
+        XCTAssertEqual(report.sessions, 1)
+        XCTAssertEqual(report.daily.map(\.day), ["2026-11-30"])
+        XCTAssertNil(report.sessionChangePercent)
+        XCTAssertNil(report.durationChangePercent)
+    }
+
+    private func fixtureDrafts() -> [WorkoutDraft] {
+        let formatter = ISO8601DateFormatter()
+        var swim = WorkoutDraft(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, type: .swim)
+        swim.status = .completed; swim.startAt = formatter.date(from: "2026-11-29T02:00:00Z")!; swim.endAt = formatter.date(from: "2026-11-29T02:40:00Z")!; swim.zoneID = "Asia/Shanghai"; swim.durationSec = 2_400; swim.swimMode = .sets
+        swim.swimSets = [
+            SwimSetDraft(stroke: .freestyle, drill: .kick, equipment: [.board], plannedRepeats: 4, completedRepeats: 4, repDistanceM: 25, movingSec: 480),
+            SwimSetDraft(stroke: .freestyle, drill: .singleArm, equipment: [.board, .backFloat], plannedRepeats: 4, completedRepeats: 4, repDistanceM: 25, movingSec: 600),
+            SwimSetDraft(stroke: .freestyle, drill: .full, equipment: [], plannedRepeats: 2, completedRepeats: 2, repDistanceM: 25, movingSec: 120, longestContinuousM: 25)
+        ]
+
+        let exerciseID = UUID(uuidString: "00000000-0000-0000-0000-000000000014")!
+        var strength = WorkoutDraft(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, type: .strength)
+        strength.status = .completed; strength.startAt = formatter.date(from: "2026-11-29T04:00:00Z")!; strength.endAt = formatter.date(from: "2026-11-29T05:00:00Z")!; strength.zoneID = "Asia/Shanghai"; strength.durationSec = 3_600
+        strength.strengthSets = (0..<3).map { _ in StrengthSetDraft(exerciseId: exerciseID, exerciseName: "测试卧推", metricMode: .weighted, weightKg: 50, reps: 10) }
+
+        var cardio = WorkoutDraft(id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!, type: .cardio)
+        cardio.status = .completed; cardio.startAt = formatter.date(from: "2026-11-30T02:00:00Z")!; cardio.endAt = formatter.date(from: "2026-11-30T02:30:00Z")!; cardio.zoneID = "Asia/Shanghai"; cardio.durationSec = 1_800; cardio.movingSec = 1_800; cardio.cardioSubtype = .run; cardio.cardioDistanceM = 5_000
+        return [swim, strength, cardio]
+    }
 }

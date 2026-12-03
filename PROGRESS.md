@@ -92,3 +92,11 @@
 - 新增测试：计算合同、校验、seed 幂等、同 UUID 防重复、UI 首启/打开编辑器；均为 XCTest/XCUITest 源码，当前环境 NOT RUN。
 - Windows 验证：Tree-sitter Swift 解析 20 个文件 PASS；工程资源/JSON/XML/源文件引用静态检查 PASS；PBX/OpenStep 解析 PASS（3 targets）；AppIcon 1024×1024 PASS。Tree-sitter 只验证语法结构，不证明 Swift 类型检查或 iOS SDK 编译。
 - 仍需：完成 M1 磁盘重开/关联约束测试；完成 M2 剩余交互；完成 M3/M4/M5；在 Mac 执行编译测试并修复所有编译或运行问题。
+
+## 2026-12-03 M3 T301–T302 统计与个人纪录
+
+- 新增统一 `MetricCalculator.analytics`：只接受 completed 训练，按训练保存的 `zoneID` 计算归属日，支持周/月/年/自定义含首尾区间、运动类型筛选及上一同长度周期。
+- 报告包含次数、总时长、分运动/有氧子类型距离、游泳有效配对配速与最长无辅助距离、跑走加权配速、骑行加权速度、力量工作量、按动作 ID 聚合的最大重量/次数/时长/距离纪录及每日趋势。
+- 统计页改为消费统一报告，增加自定义日期、上期比较（上期为 0 显示无可比基准）、距离与效率文本摘要、个人纪录和可访问性图表摘要；缺失样本显示 `—`。
+- 新增 fixture 合同测试，使用 `backup_v1.motionlog` 的三条虚构训练复现 `expected.json`：3 次、7800 秒、游泳 250m/1200 秒/8:00、最长 25m、力量 1500kg/最大 50kg、跑步 5000m/6:00；同时验证周一边界、保存时区归属、上期 0 和删除后重算。
+- Windows Tree-sitter/PBX 静态检查 PASS；Xcode 编译与 XCTest 待本阶段 GitHub Actions 验证。
