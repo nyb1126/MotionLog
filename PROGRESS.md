@@ -7,7 +7,7 @@
 | M0 | PASS | T001–T003 工程、共享 Scheme、资源、真实空态导航和签名配置已创建；Windows 静态检查 PASS，Xcode 编译/签名 BLOCKED。 |
 | M1 | PASS | SchemaV1、DTO、统一校验/计算、Repository、31 个动作 seed、辅助数据 CRUD 已实现；磁盘重开、seed 幂等、同 UUID 更新和级联删除均由云端 XCTest 验证通过。 |
 | M2 | PASS | 三类录入及明细、历史查询/日期筛选/详情/编辑/复制/删除、草稿恢复、动作搜索/上次成绩和单活动计时状态机均已实现；CRUD、计时冷启动恢复及 UI 回归已云端 PASS。 |
-| M3 | IN PROGRESS | 完整区间统计、上期比较、个人纪录、身体记录、目标、计划、课程关联、模板及通知对账已实现；继续补齐边界测试并逐批云端验证。 |
+| M3 | PASS | 完整区间统计、上期比较、个人纪录、身体记录、目标、计划、课程关联、模板及通知对账已实现；fixture、重算、联动、时区与重复计划测试云端通过。 |
 | M4 | IN PROGRESS | ZIPFoundation 0.9.21 已精确锁定；四类 CSV+ZIP 系统分享已实现；完整备份 DTO、导入事务与加密尚未实现。 |
 | M5 | TODO | 未实施 |
 | M6 | TODO | Mac/账号/设备签名待确认 |
@@ -107,3 +107,11 @@
 - 首页目标改用纯函数从完整训练草稿重算，严格取当前周/月与目标有效起止日的交集，按训练保存 `zoneID` 归属日并执行运动类型筛选；进度数值允许超过 100%。
 - 新增课程重复课号、自动最小可用课号及容量耗尽测试；新增计划结束日包含、类型/日期不匹配和重复关联拒绝测试；新增身体修改/同日趋势/删除重算及目标有效期/时区测试。
 - 修复 Windows PowerShell 5 对无 BOM UTF-8 验证脚本的解析问题，脚本文案及正则改为 ASCII/Unicode 转义；Tree-sitter Swift 解析、PBX 工程解析和 `git diff --check` PASS。以上新增源码待下一次 GitHub Actions macOS/Xcode 验证。
+- commit `3f8cbe809048e00bcd017a913de06801a2199ee1`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47046636452`：macOS/Xcode 作业 1 分 58 秒 SUCCESS；新增目标有效期/保存时区、身体同日趋势与修改、课程容量/课号、计划结束日/关联约束测试及既有 XCTest/XCUITest 全部 PASS。M3 的 fixture 统计、删除重算、课时联动、跨日/时区/重复计划退出条件已有云端证据，M3 标记 PASS。
+
+## 2026-12-03 M4 T401–T402 备份文件与加密
+
+- 新增完整 `BackupPayload`，覆盖 DATABASE.md 规定的 workouts、专项明细、动作、身体、目标、课程、模板、计划、occurrence 与 settings；不包含活动计时器、通知授权或派生统计。
+- 新增 `.motionlog` 明文 ZIP 导出和严格读取：根目录只允许 `manifest.json`、`data.json`，校验格式版本、数组数量、SHA-256、UUID 唯一性、引用关系、100MB 文件/200MB 解压/实体数量上限。
+- 新增可选密码封装：`MLOGENC1` 魔数、16-byte 随机 salt、12-byte nonce、PBKDF2-HMAC-SHA256 600000 次、AES-GCM 和 AAD；密码不持久化，错误密码与损坏统一拒绝。
+- 新增明文/加密解码、错误密码、损坏文件无效化 XCTest；Windows Tree-sitter/PBX/差异检查 PASS，待 GitHub Actions macOS/Xcode 验证后继续 T403–T404 导入预览与事务恢复。

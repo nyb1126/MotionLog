@@ -195,8 +195,8 @@ struct WorkoutTemplateDTO: Identifiable, Sendable {
     let note: String
 }
 
-struct WorkoutTemplatePayload: Codable, Sendable {
-    struct SwimDetail: Codable, Sendable {
+struct WorkoutTemplatePayload: Codable, Equatable, Sendable {
+    struct SwimDetail: Codable, Equatable, Sendable {
         let mode: SwimMode
         let waterType: WaterType
         let poolLengthM: Double?
@@ -204,7 +204,7 @@ struct WorkoutTemplatePayload: Codable, Sendable {
         let equipment: [SwimEquipment]?
     }
 
-    struct SwimSet: Codable, Sendable {
+    struct SwimSet: Codable, Equatable, Sendable {
         let stroke: SwimStroke
         let drill: SwimDrill
         let equipment: [SwimEquipment]?
@@ -214,7 +214,7 @@ struct WorkoutTemplatePayload: Codable, Sendable {
         let note: String
     }
 
-    struct StrengthSet: Codable, Sendable {
+    struct StrengthSet: Codable, Equatable, Sendable {
         let exerciseId: UUID
         let exerciseName: String
         let metricMode: StrengthMetricMode
@@ -227,7 +227,7 @@ struct WorkoutTemplatePayload: Codable, Sendable {
         let note: String
     }
 
-    struct CardioDetail: Codable, Sendable {
+    struct CardioDetail: Codable, Equatable, Sendable {
         let subtype: CardioSubtype
         let customName: String
         let locationType: LocationType

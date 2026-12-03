@@ -105,6 +105,27 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(try support.bodyTrend(kind:.weight).first?.value,70.2)
     }
 
+    func testPlainAndEncryptedBackupDecodeAndRejectDamage() throws {
+        let container=try makeContainer();let now=Date(timeIntervalSince1970:1_796_299_200);let repository=WorkoutRepository(container:container,clock:FixedClock(date:now));try repository.prepareStore()
+        var draft=completedDraft(type:.cardio,now:now);draft.zoneID="UTC";draft.cardioSubtype = .run;draft.cardioDistanceM=5000
+        _=try repository.save(draft)
+        let plain=try BackupService.export(container:container,now:now)
+        let encrypted=try BackupService.export(container:container,password:"correct-horse",now:now)
+        defer{try? FileManager.default.removeItem(at:plain);try? FileManager.default.removeItem(at:encrypted)}
+        let plainDecoded=try BackupService.decode(url:plain)
+        XCTAssertEqual(plainDecoded.0.format,"motionlog.backup")
+        XCTAssertEqual(plainDecoded.0.payloadSHA256.count,64)
+        XCTAssertEqual(plainDecoded.1.workouts.count,1)
+        XCTAssertEqual(plainDecoded.1.cardioDetails.first?.distanceM,5000)
+        XCTAssertEqual(try BackupService.decode(url:encrypted,password:"correct-horse").1.workouts.first?.id,draft.id)
+        XCTAssertThrowsError(try BackupService.decode(url:encrypted,password:"wrong-password"))
+
+        var damaged=try Data(contentsOf:plain);damaged[damaged.count/2] ^= 0x01
+        let damagedURL=FileManager.default.temporaryDirectory.appendingPathComponent("damaged-\(UUID().uuidString).motionlog")
+        try damaged.write(to:damagedURL,options:.atomic);defer{try? FileManager.default.removeItem(at:damagedURL)}
+        XCTAssertThrowsError(try BackupService.decode(url:damagedURL))
+    }
+
     func testTemplateCreatesIndependentDraftsAndClearsCompletion() throws {
         let container = try makeContainer()
         let support = SupportingRepository(container: container, clock: FixedClock(date: Date(timeIntervalSince1970: 1_800_000_000)))
