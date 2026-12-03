@@ -54,6 +54,8 @@
 - 第四次修复：扫描并统一 Home、History、Settings 中全部同模式 helper 为 `() throws -> Void`；Unit/UI Test Debug target 显式设为当前架构和 `-Onone`。待下一 commit 云端复验。
 - 第五次验证：commit `6c1006ea02f3c91054b462a3cb9a5636c4f7e9a5`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46821406346`；前一轮 throwing helper 错误已消失，编译推进到可选数值输入控件，因两处 `Double?` 使用 `map(String.init)` 导致重载歧义而 FAIL（exit 65），测试未启动。
 - 第五次修复：将 UI 与 CSV 导出中的同类可选数值字符串转换统一改为显式闭包 `map { String($0) }`，消除 Swift 工具链重载推断歧义。待下一 commit 云端复验。
+- 第六次验证：commit `b991d041437ce5a5efcfe1779e22ca1250f5832e`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46822081880`；可选数值初始化歧义已消失，App 编译完成后 Unit Test target 因 App 模块未以 testing 模式编译而 FAIL：`module 'MotionLog' was not compiled for testing`，测试未启动。
+- 第六次修复：在 App 的 Debug xcconfig 显式启用 `ENABLE_TESTABILITY = YES`，与测试 target 的 `@testable import MotionLog` 保持一致。待下一 commit 云端复验。
 
 ## 2026-12-02 M1–M4 首轮实现
 
