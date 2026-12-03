@@ -132,8 +132,8 @@ final class RepositoryTests: XCTestCase {
 
         var draft = WorkoutDraft(type: .swim)
         draft.status = .completed
-        draft.startAt = now
-        draft.endAt = now.addingTimeInterval(1800)
+        draft.startAt = now.addingTimeInterval(-1800)
+        draft.endAt = now
         draft.durationSec = 1800
         draft.swimMode = .sets
         draft.swimSets = [SwimSetDraft(stroke: .freestyle, drill: .full, equipment: [], plannedRepeats: 4, completedRepeats: 4, repDistanceM: 50)]
