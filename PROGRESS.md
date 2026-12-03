@@ -1,5 +1,5 @@
 # 开发进度（由 Codex 更新）
-当前状态：已进入 M0 实施；当前主机为 Windows，无 Swift/Xcode/iOS SDK，继续完成工程与源码，Apple 平台编译、模拟器和签名验证保持 BLOCKED。
+当前状态：M0–M4 已通过 GitHub Actions macOS/Xcode 编译与测试；当前主机为 Windows，继续实施 M5 回归、性能、无障碍与安全检查。真机签名和正式 IPA 仍需实际 Apple 签名环境。
 
 云端验证策略：已配置 GitHub Actions `macos-15` 日常 CI 和手动 IPA 工作流；需要将仓库推送到 GitHub 后取得首次真实 run。以后每阶段必须用对应 commit 的云端编译、XCTest/XCUITest 结果更新本文件，不能只依赖 Windows 静态检查。
 | 阶段 | 状态 | 证据/阻塞 |
@@ -8,7 +8,7 @@
 | M1 | PASS | SchemaV1、DTO、统一校验/计算、Repository、31 个动作 seed、辅助数据 CRUD 已实现；磁盘重开、seed 幂等、同 UUID 更新和级联删除均由云端 XCTest 验证通过。 |
 | M2 | PASS | 三类录入及明细、历史查询/日期筛选/详情/编辑/复制/删除、草稿恢复、动作搜索/上次成绩和单活动计时状态机均已实现；CRUD、计时冷启动恢复及 UI 回归已云端 PASS。 |
 | M3 | PASS | 完整区间统计、上期比较、个人纪录、身体记录、目标、计划、课程关联、模板及通知对账已实现；fixture、重算、联动、时区与重复计划测试云端通过。 |
-| M4 | IN PROGRESS | ZIPFoundation 0.9.21 已精确锁定；四类 CSV+ZIP 系统分享已实现；完整备份 DTO、导入事务与加密尚未实现。 |
+| M4 | PASS | 完整 ZIP/hash DTO、PBKDF2 + AES-GCM、预览、幂等合并、覆盖恢复、恢复快照、CSV、系统导出/导入 UI 已实现；往返、错误密码、损坏不改库和新容器恢复云端 PASS。 |
 | M5 | TODO | 未实施 |
 | M6 | TODO | Mac/账号/设备签名待确认 |
 
@@ -125,3 +125,4 @@
 - 数据管理页接入真实完整备份与恢复：可选密码并二次确认、生成后系统分享、记录最近成功备份时间、系统文件选择器读取 `.motionlog`、展示新增/相同/冲突预览、默认保留本地合并及二次确认覆盖恢复；完成后刷新数据并重建通知。待下一次云端编译与 UI 回归验证。
 - 完整备份 UI 验证：commit `ad97061`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47050379272` SUCCESS；24 个 Unit/Repository XCTest 与 1 个 XCUITest 全部 PASS。
 - 将 ZIP/JSON/PBKDF2/AES-GCM 生成和备份解码移入 `Task.detached`，主线程只执行 SwiftData 快照、预览和提交；避免大文件与 600000 次密钥派生冻结界面。待下一次云端并发检查与回归验证后评估 M4 退出条件。
+- M4 最终验证：commit `737a0c9`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47051090199` SUCCESS；后台加密/解密通过严格并发编译，24 个 Unit/Repository XCTest 与 1 个 XCUITest 全部 PASS。结合 Run #22、#24、#25，T401–T405 退出条件全部具备真实云端证据，M4 标记 PASS。
