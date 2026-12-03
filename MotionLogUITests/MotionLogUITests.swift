@@ -22,7 +22,7 @@ final class MotionLogUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["今日"].waitForExistence(timeout:5))
         XCTAssertTrue(app.buttons["新增游泳记录"].isHittable)
         XCTAssertTrue(app.buttons["新增力量记录"].isHittable)
-        XCTAssertTrue(app.buttons["新增有氧记录"].isHittable)
+        XCTAssertTrue(app.buttons["新增有氧及其他记录"].isHittable)
         try app.performAccessibilityAudit(for:.sufficientElementDescription)
     }
 

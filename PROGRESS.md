@@ -134,3 +134,4 @@
 - 新增纯计算压力测试：构造 10000 个 completed 会话和 100000 个力量明细，验证统计结果并记录云端模拟器耗时，1 秒阈值仅作为云端回归线，不能代替目标 iPhone 实测。
 - 新增 Windows/macOS 双端隐私安全扫描：拒绝运行时网络、WebView、CloudKit、HealthKit、定位、相机和通讯录 API，拒绝无关权限声明及被 Git 跟踪的证书、描述文件、私钥或令牌；GitHub Actions 增加无签名 Release 构建并上传日志。
 - Windows Tree-sitter/PBX、差异检查和双端隐私扫描 PASS；新增 XCTest/XCUITest、Release 构建待 GitHub Actions 验证。
+- M5 首轮云端验证：本地 commit `6a07493` 对应远端同 tree commit `6a5afd5`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47063605193`；隐私/密钥扫描 PASS、Debug 与无签名 Release 编译 PASS，25 个 Unit/Repository XCTest 全部 PASS，10000 会话/100000 明细纯统计耗时 `0.1557s`。3 个 XCUITest 中 2 个 PASS；标签审计测试误写“新增有氧记录”，产品真实标签为“新增有氧及其他记录”而失败，已修正测试字符串待复验。
