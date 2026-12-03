@@ -121,3 +121,5 @@
 - T403–T404 开始实现：新增导入预览（新增/相同/冲突/设置差异）、默认保留本地的幂等合并、覆盖恢复、活动计时阻断、内置动作 seedKey/UUID 防冲突、一次 SwiftData 提交与失败 rollback；提交前在 Application Support/Recovery 生成完整恢复快照并仅保留最近 3 个。
 - 新增“新容器恢复后专项数据一致、重复导入无增量、损坏文件不修改已恢复数据”测试；Windows 静态检查 PASS，待下一次云端验证。
 - T403–T404 首轮云端验证：commit `7eedc16`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47049427559` 在 Swift 模块解析阶段失败；日志定位为 Swift 6 对默认参数 `=` 两侧空白的一致性要求，已修正函数签名格式，业务逻辑未变，待复验。
+- T403–T404 复验：commit `92bf9c6`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47049733820` SUCCESS；24 个 Unit/Repository XCTest（含新容器恢复、幂等重复导入、损坏文件不改库）与 1 个 XCUITest 全部 PASS。
+- 数据管理页接入真实完整备份与恢复：可选密码并二次确认、生成后系统分享、记录最近成功备份时间、系统文件选择器读取 `.motionlog`、展示新增/相同/冲突预览、默认保留本地合并及二次确认覆盖恢复；完成后刷新数据并重建通知。待下一次云端编译与 UI 回归验证。

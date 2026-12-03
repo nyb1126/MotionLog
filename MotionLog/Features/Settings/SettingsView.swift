@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Bindable var environment: AppEnvironment
@@ -295,13 +296,55 @@ private struct PreferencesView:View {
 }
 
 private struct DataManagementView:View {
-    @Bindable var environment:AppEnvironment;@State private var exportURL:URL?;@State private var isExporting=false;@State private var error:String?
-    var body:some View{List{Section("CSV 分析导出"){Text("导出已完成训练、游泳分组、力量组和身体指标。CSV 采用 UTF-8 BOM、CRLF 和公式注入防护；此文件不能用于恢复。")
-        if isExporting{ProgressView("正在生成…")}
-        Button{exportCSV()}label:{Label("生成 CSV 压缩包",systemImage:"tablecells")}.disabled(isExporting)
-        if let exportURL{ShareLink(item:exportURL){Label("分享 \(exportURL.lastPathComponent)",systemImage:"square.and.arrow.up")}}
-    }}.navigationTitle("数据管理").onDisappear{if let exportURL{try? FileManager.default.removeItem(at:exportURL)}}.alert("导出失败",isPresented:Binding(get:{error != nil},set:{if !$0{error=nil}})){Button("好",role:.cancel){}}message:{Text(error ?? "未知错误")}}
-    private func exportCSV(){isExporting=true;let workouts: [WorkoutDraft];let body:[BodyMetricDTO];do{workouts=try environment.repository.exportDrafts();body=try environment.supportingRepository.bodyMetrics()}catch{self.error=error.localizedDescription;isExporting=false;return};Task{do{let url=try await Task.detached(priority:.userInitiated){try CSVExporter.export(workouts:workouts,bodyMetrics:body)}.value;exportURL=url}catch{self.error=error.localizedDescription};isExporting=false}}
+    @Bindable var environment:AppEnvironment
+    @State private var backupURL:URL?;@State private var csvURL:URL?;@State private var isWorking=false;@State private var encrypt=false;@State private var password="";@State private var confirmPassword="";@State private var importPassword="";@State private var isImporting=false;@State private var pendingPayload:BackupPayload?;@State private var preview:BackupImportPreview?;@State private var confirmReplace=false;@State private var error:String?
+    private var backupType:UTType{UTType(filenameExtension:"motionlog") ?? .data}
+
+    var body:some View{
+        List{
+            Section("完整备份"){
+                Text("备份包含全部训练、身体、目标、课程、模板、计划与设置。请把文件保存到 App 外部；卸载 App 会删除沙盒内数据。")
+                Toggle("使用密码加密",isOn:$encrypt)
+                if encrypt{SecureField("密码（至少 8 位）",text:$password);SecureField("确认密码",text:$confirmPassword)}
+                Button{exportBackup()}label:{Label("生成完整备份",systemImage:"externaldrive.badge.plus")}.disabled(isWorking)
+                if let backupURL{ShareLink(item:backupURL){Label("分享 \(backupURL.lastPathComponent)",systemImage:"square.and.arrow.up")}}
+                if let last=environment.settings.lastExportAt{LabeledContent("最近成功备份",value:last.formatted(date:.abbreviated,time:.shortened))}
+            }
+            Section("恢复"){
+                Text("先预览再导入。默认合并并保留本地冲突；覆盖恢复会替换备份范围内的数据。")
+                SecureField("备份密码（未加密则留空）",text:$importPassword)
+                Button{isImporting=true}label:{Label("选择 .motionlog 文件",systemImage:"doc.badge.arrow.up")}.disabled(isWorking)
+                if let preview{
+                    Text("训练 \(preview.incomingWorkouts) 条 · 新增 \(preview.newRecords) · 相同 \(preview.identicalRecords) · 冲突 \(preview.conflictingRecords)")
+                    Button("合并并保留本地"){restore(.mergeKeepLocal)}.disabled(isWorking)
+                    Button("覆盖恢复",role:.destructive){confirmReplace=true}.disabled(isWorking)
+                }
+            }
+            Section("CSV 分析导出"){
+                Text("导出已完成训练、游泳分组、力量组和身体指标。CSV 采用 UTF-8 BOM、CRLF 和公式注入防护；此文件不能用于恢复。")
+                Button{exportCSV()}label:{Label("生成 CSV 压缩包",systemImage:"tablecells")}.disabled(isWorking)
+                if let csvURL{ShareLink(item:csvURL){Label("分享 \(csvURL.lastPathComponent)",systemImage:"square.and.arrow.up")}}
+            }
+            if isWorking{ProgressView("正在处理…")}
+        }
+        .navigationTitle("数据管理")
+        .fileImporter(isPresented:$isImporting,allowedContentTypes:[backupType]){selectImport($0)}
+        .confirmationDialog("覆盖恢复会用备份替换现有数据",isPresented:$confirmReplace,titleVisibility:.visible){Button("确认覆盖",role:.destructive){restore(.replaceAll)};Button("取消",role:.cancel){}}
+        .onDisappear{if let backupURL{try? FileManager.default.removeItem(at:backupURL)};if let csvURL{try? FileManager.default.removeItem(at:csvURL)}}
+        .alert("数据操作失败",isPresented:Binding(get:{error != nil},set:{if !$0{error=nil}})){Button("好",role:.cancel){}}message:{Text(error ?? "未知错误")}
+    }
+
+    private func exportBackup(){
+        guard !encrypt || (password.count >= 8 && password == confirmPassword)else{error="密码至少 8 位，且两次输入必须一致。";return}
+        isWorking=true
+        do{backupURL=try BackupService.export(container:environment.container,password:encrypt ? password:nil);var settings=environment.settings;settings.lastExportAt=Date();try environment.saveSettings(settings);Task{await environment.reconcileNotifications()}}catch{self.error=error.localizedDescription}
+        isWorking=false
+    }
+    private func selectImport(_ result:Result<URL,Error>){
+        do{let url=try result.get();let scoped=url.startAccessingSecurityScopedResource();defer{if scoped{url.stopAccessingSecurityScopedResource()}};let decoded=try BackupService.decode(url:url,password:importPassword.isEmpty ? nil:importPassword);pendingPayload=decoded.1;preview=try BackupService.preview(container:environment.container,payload:decoded.1)}catch{self.error=error.localizedDescription;pendingPayload=nil;preview=nil}
+    }
+    private func restore(_ mode:BackupImportMode){guard let pendingPayload else{return};isWorking=true;do{try BackupService.restore(container:environment.container,payload:pendingPayload,mode:mode,importSettings:mode == .replaceAll);try environment.refresh();preview=nil;self.pendingPayload=nil;Task{await environment.reconcileNotifications()}}catch{self.error=error.localizedDescription};isWorking=false}
+    private func exportCSV(){isWorking=true;let workouts:[WorkoutDraft];let body:[BodyMetricDTO];do{workouts=try environment.repository.exportDrafts();body=try environment.supportingRepository.bodyMetrics()}catch{self.error=error.localizedDescription;isWorking=false;return};Task{do{let url=try await Task.detached(priority:.userInitiated){try CSVExporter.export(workouts:workouts,bodyMetrics:body)}.value;csvURL=url}catch{self.error=error.localizedDescription};isWorking=false}}
 }
 
 private struct OptionalCoursePriceField:View{ @Binding var value:Double?;@State private var text="";init(value:Binding<Double?>){_value=value;_text=State(initialValue:value.wrappedValue.map { String($0) } ?? "")};var body:some View{TextField("总价（元，可选）",text:$text).keyboardType(.decimalPad).onChange(of:text){_,new in value=new.isEmpty ? nil:Double(new)}} }
