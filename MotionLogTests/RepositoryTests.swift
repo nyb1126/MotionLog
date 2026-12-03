@@ -120,6 +120,15 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(try BackupService.decode(url:encrypted,password:"correct-horse").1.workouts.first?.id,draft.id)
         XCTAssertThrowsError(try BackupService.decode(url:encrypted,password:"wrong-password"))
 
+        var truncatedEncrypted=try Data(contentsOf:encrypted);truncatedEncrypted.removeLast()
+        let truncatedURL=FileManager.default.temporaryDirectory.appendingPathComponent("truncated-\(UUID().uuidString).motionlog")
+        try truncatedEncrypted.write(to:truncatedURL,options:.atomic);defer{try? FileManager.default.removeItem(at:truncatedURL)}
+        XCTAssertThrowsError(try BackupService.decode(url:truncatedURL,password:"correct-horse"))
+        var tamperedEncrypted=try Data(contentsOf:encrypted);tamperedEncrypted[tamperedEncrypted.count-1] ^= 0x01
+        let tamperedURL=FileManager.default.temporaryDirectory.appendingPathComponent("tampered-\(UUID().uuidString).motionlog")
+        try tamperedEncrypted.write(to:tamperedURL,options:.atomic);defer{try? FileManager.default.removeItem(at:tamperedURL)}
+        XCTAssertThrowsError(try BackupService.decode(url:tamperedURL,password:"correct-horse"))
+
         let restoredContainer=try makeContainer();let decoded=try BackupService.decode(url:plain)
         let initialPreview=try BackupService.preview(container:restoredContainer,payload:decoded.1)
         XCTAssertEqual(initialPreview.incomingWorkouts,1)
@@ -137,6 +146,52 @@ final class RepositoryTests: XCTestCase {
         try damaged.write(to:damagedURL,options:.atomic);defer{try? FileManager.default.removeItem(at:damagedURL)}
         XCTAssertThrowsError(try BackupService.decode(url:damagedURL))
         XCTAssertEqual(try WorkoutRepository(container:restoredContainer).fetch().count,1)
+    }
+
+    func testBackupConflictKeepLocalReplaceAllAndRejectOrphanWithoutMutation() throws {
+        let now=Date(timeIntervalSince1970:1_796_299_200)
+        let sharedID=UUID()
+        let sourceContainer=try makeContainer();let source=WorkoutRepository(container:sourceContainer,clock:FixedClock(date:now));try source.prepareStore()
+        var sourceDraft=completedDraft(type:.cardio,now:now);sourceDraft.id=sharedID;sourceDraft.title="来源记录";sourceDraft.cardioSubtype = .run;sourceDraft.cardioDistanceM=5000
+        _=try source.save(sourceDraft)
+        let payload=try BackupService.capture(container:sourceContainer)
+
+        let targetContainer=try makeContainer();let target=WorkoutRepository(container:targetContainer,clock:FixedClock(date:now));try target.prepareStore()
+        var localDraft=sourceDraft;localDraft.title="本地记录";localDraft.cardioDistanceM=3000
+        var extraDraft=completedDraft(type:.swim,now:now);extraDraft.swimMode = .quick;extraDraft.quickDistanceM=250
+        _=try target.save(localDraft);_=try target.save(extraDraft)
+        let preview=try BackupService.preview(container:targetContainer,payload:payload)
+        XCTAssertGreaterThan(preview.conflictingRecords,0)
+
+        try BackupService.restore(container:targetContainer,payload:payload,mode:.mergeKeepLocal)
+        XCTAssertEqual(try target.fetchDraft(id:sharedID)?.title,"本地记录")
+        XCTAssertEqual(try target.fetch().count,2)
+
+        let orphanLesson=BackupPayload.CourseLesson(id:UUID(),packId:UUID(),workoutId:sharedID,lessonNo:1,note:"孤儿引用",createdAt:now,updatedAt:now)
+        let orphanPayload=BackupPayload(workouts:payload.workouts,swimDetails:payload.swimDetails,swimSets:payload.swimSets,exercises:payload.exercises,strengthSets:payload.strengthSets,cardioDetails:payload.cardioDetails,bodyMetrics:payload.bodyMetrics,goals:payload.goals,coursePacks:payload.coursePacks,courseLessons:payload.courseLessons+[orphanLesson],templates:payload.templates,plans:payload.plans,planOccurrences:payload.planOccurrences,settings:payload.settings)
+        XCTAssertThrowsError(try BackupService.restore(container:targetContainer,payload:orphanPayload,mode:.replaceAll))
+        XCTAssertEqual(try target.fetchDraft(id:sharedID)?.title,"本地记录")
+        XCTAssertEqual(try target.fetch().count,2)
+
+        try BackupService.restore(container:targetContainer,payload:payload,mode:.replaceAll,importSettings:true)
+        XCTAssertEqual(try target.fetch().count,1)
+        XCTAssertEqual(try target.fetchDraft(id:sharedID)?.title,"来源记录")
+        XCTAssertEqual(try target.fetchDraft(id:sharedID)?.cardioDistanceM,5000)
+        XCTAssertNil(try target.fetchDraft(id:extraDraft.id))
+    }
+
+    func testRestoreIsBlockedWhileTimerIsActiveAndKeepsCurrentData() throws {
+        let now=Date(timeIntervalSince1970:1_796_299_200)
+        let sourceContainer=try makeContainer();let source=WorkoutRepository(container:sourceContainer,clock:FixedClock(date:now));try source.prepareStore()
+        var imported=completedDraft(type:.swim,now:now);imported.swimMode = .quick;imported.quickDistanceM=400;_=try source.save(imported)
+        let payload=try BackupService.capture(container:sourceContainer)
+
+        let targetContainer=try makeContainer();let target=WorkoutRepository(container:targetContainer,clock:FixedClock(date:now));try target.prepareStore()
+        var active=WorkoutDraft(type:.cardio);active.cardioSubtype = .run;_=try target.startTimer(active)
+        XCTAssertThrowsError(try BackupService.restore(container:targetContainer,payload:payload,mode:.replaceAll))
+        XCTAssertEqual(try target.activeSession()?.workoutId,active.id)
+        XCTAssertNotNil(try target.fetchDraft(id:active.id))
+        XCTAssertNil(try target.fetchDraft(id:imported.id))
     }
 
     func testTemplateCreatesIndependentDraftsAndClearsCompletion() throws {

@@ -138,3 +138,5 @@
 - M5 第二轮云端验证：远端 commit `829c832`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47064652039` SUCCESS；隐私/密钥扫描、Debug 编译、无签名 Release 构建、25 个 Unit/Repository XCTest 与 3 个 XCUITest 全部 PASS，最大辅助功能字号/深色模式导航及可访问标签审计通过。
 - A13 审计发现时钟回拨原实现仅静默截断负时间，未满足“提示确认”；已改为阻止暂停/结束并要求用户选择按当前时间重建基准或安全暂停，两种选择均保留已累计时长，新增 Repository 回归测试待云端验证。
 - A13 首轮修复验证：远端 commit `4d8dd57`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47065904917` 在编译阶段失败；原因是 `pauseTimer()` 增加前置校验后缺少显式 `return`，已修复并待复验。隐私/密钥扫描仍为 PASS，Release 与测试因编译失败未运行。
+- A13 修复复验：远端 commit `dbb70b7`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47066307904` SUCCESS；隐私/密钥扫描、Debug 编译、无签名 Release 构建、25 个 Unit/Repository XCTest 与 3 个 XCUITest 全部 PASS，压力统计 `0.1478s`。
+- 继续补强 A20–A23：新增同 UUID 冲突默认保留本地、覆盖恢复删除本地额外聚合、孤儿课程引用恢复前拒绝且原库不变、活动计时阻断恢复，以及加密备份截断/认证 tag 篡改拒绝测试，待云端验证。
