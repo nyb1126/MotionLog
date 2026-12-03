@@ -51,9 +51,14 @@ enum BackupService {
     private static let maxExpandedBytes=200*1024*1024
     private static let settingsID=UUID(uuidString:"00000000-0000-0000-0000-000000000001")!
 
+    @MainActor static func capture(container:ModelContainer)throws->BackupPayload{try snapshot(container:container)}
+
     @MainActor static func export(container:ModelContainer,password:String?=nil,now:Date=Date())throws->URL {
+        try export(payload:snapshot(container:container),password:password,now:now)
+    }
+
+    static func export(payload:BackupPayload,password:String?=nil,now:Date=Date())throws->URL {
         if let password, password.count < 8{throw AppError.validation([.init(field:"password",code:"length",message:"备份密码至少 8 个字符")])}
-        let payload=try snapshot(container:container)
         let encoder=JSONEncoder();encoder.dateEncodingStrategy = .iso8601;encoder.outputFormatting=[.sortedKeys]
         let payloadData=try encoder.encode(payload)
         let manifest=BackupManifest(format:"motionlog.backup",schemaVersion:1,appVersion:"1.0.0",exportedAt:now,payloadSHA256:sha256(payloadData),counts:payload.counts)

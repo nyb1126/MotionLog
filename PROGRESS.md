@@ -123,3 +123,5 @@
 - T403–T404 首轮云端验证：commit `7eedc16`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47049427559` 在 Swift 模块解析阶段失败；日志定位为 Swift 6 对默认参数 `=` 两侧空白的一致性要求，已修正函数签名格式，业务逻辑未变，待复验。
 - T403–T404 复验：commit `92bf9c6`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47049733820` SUCCESS；24 个 Unit/Repository XCTest（含新容器恢复、幂等重复导入、损坏文件不改库）与 1 个 XCUITest 全部 PASS。
 - 数据管理页接入真实完整备份与恢复：可选密码并二次确认、生成后系统分享、记录最近成功备份时间、系统文件选择器读取 `.motionlog`、展示新增/相同/冲突预览、默认保留本地合并及二次确认覆盖恢复；完成后刷新数据并重建通知。待下一次云端编译与 UI 回归验证。
+- 完整备份 UI 验证：commit `ad97061`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47050379272` SUCCESS；24 个 Unit/Repository XCTest 与 1 个 XCUITest 全部 PASS。
+- 将 ZIP/JSON/PBKDF2/AES-GCM 生成和备份解码移入 `Task.detached`，主线程只执行 SwiftData 快照、预览和提交；避免大文件与 600000 次密钥派生冻结界面。待下一次云端并发检查与回归验证后评估 M4 退出条件。
