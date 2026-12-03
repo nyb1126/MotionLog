@@ -56,6 +56,8 @@
 - 第五次修复：将 UI 与 CSV 导出中的同类可选数值字符串转换统一改为显式闭包 `map { String($0) }`，消除 Swift 工具链重载推断歧义。待下一 commit 云端复验。
 - 第六次验证：commit `b991d041437ce5a5efcfe1779e22ca1250f5832e`，Run `https://github.com/nyb1126/MotionLog/actions/runs/46822081880`；可选数值初始化歧义已消失，App 编译完成后 Unit Test target 因 App 模块未以 testing 模式编译而 FAIL：`module 'MotionLog' was not compiled for testing`，测试未启动。
 - 第六次修复：在 App 的 Debug xcconfig 显式启用 `ENABLE_TESTABILITY = YES`，与测试 target 的 `@testable import MotionLog` 保持一致。待下一 commit 云端复验。
+- 第七次验证：commit `43a631eed68b86543e37bc842cfcfca52d1a11a2`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47006401172`；Xcode 编译成功，12 个 Unit/Repository XCTest 全部 PASS；唯一 XCUITest 因表单底部按钮尚未进入惰性加载的可访问性树，在第 15 行断言失败。日志同时发现 SwiftData 对数组属性产生 CoreData materialization 警告。
+- 第七次修复：为真实保存按钮增加稳定 accessibility identifier，并在 UI 测试中滚动到按钮后断言；将 SwiftData 中器材与星期数组改为标量字符串持久化加类型安全计算属性，消除 CoreData 对 `Array` 变换类型的警告。待下一 commit 云端复验。
 
 ## 2026-12-02 M1–M4 首轮实现
 

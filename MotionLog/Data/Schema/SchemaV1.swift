@@ -32,21 +32,28 @@ import SwiftData
     @Attribute(.unique) var id: UUID
     @Attribute(.unique) var workoutId: UUID
     var mode: String; var waterType: String; var poolLengthM: Double?; var stroke: String?
-    var quickDistanceM: Double?; var quickLongestM: Double?; var quickEquipment: [String]?
+    var quickDistanceM: Double?; var quickLongestM: Double?; var quickEquipmentRaw: String?
+    var quickEquipment: [String]? {
+        get { quickEquipmentRaw.map { $0.isEmpty ? [] : $0.split(separator: "|").map(String.init) } }
+        set { quickEquipmentRaw = newValue.map { $0.joined(separator: "|") } }
+    }
     var coachNote: String?; var breathingScore: Int?; var kickScore: Int?; var strokeScore: Int?
     var createdAt: Date; var updatedAt: Date
     init(id: UUID = UUID(), workoutId: UUID, mode: String, waterType: String, poolLengthM: Double?, stroke: String?, quickDistanceM: Double?, quickLongestM: Double?, quickEquipment: [String]?, coachNote: String?, breathingScore: Int?, kickScore: Int?, strokeScore: Int?, createdAt: Date, updatedAt: Date) {
-        self.id=id; self.workoutId=workoutId; self.mode=mode; self.waterType=waterType; self.poolLengthM=poolLengthM; self.stroke=stroke; self.quickDistanceM=quickDistanceM; self.quickLongestM=quickLongestM; self.quickEquipment=quickEquipment; self.coachNote=coachNote; self.breathingScore=breathingScore; self.kickScore=kickScore; self.strokeScore=strokeScore; self.createdAt=createdAt; self.updatedAt=updatedAt
+        self.id=id; self.workoutId=workoutId; self.mode=mode; self.waterType=waterType; self.poolLengthM=poolLengthM; self.stroke=stroke; self.quickDistanceM=quickDistanceM; self.quickLongestM=quickLongestM; self.quickEquipmentRaw=quickEquipment.map { $0.joined(separator: "|") }; self.coachNote=coachNote; self.breathingScore=breathingScore; self.kickScore=kickScore; self.strokeScore=strokeScore; self.createdAt=createdAt; self.updatedAt=updatedAt
     }
 }
 
 @Model final class SwimSetModel {
     @Attribute(.unique) var id: UUID; var workoutId: UUID; var position: Int; var stroke: String; var drill: String
-    var equipment: [String]?; var plannedRepeats: Int; var completedRepeats: Int; var repDistanceM: Double
+    var equipmentRaw: String?; var equipment: [String]? {
+        get { equipmentRaw.map { $0.isEmpty ? [] : $0.split(separator: "|").map(String.init) } }
+        set { equipmentRaw = newValue.map { $0.joined(separator: "|") } }
+    }; var plannedRepeats: Int; var completedRepeats: Int; var repDistanceM: Double
     var actualDistanceM: Double?; var movingSec: Int?; var restSec: Int?; var longestContinuousM: Double?; var note: String
     var createdAt: Date; var updatedAt: Date
     init(id: UUID = UUID(), workoutId: UUID, position: Int, stroke: String, drill: String, equipment: [String]?, plannedRepeats: Int, completedRepeats: Int, repDistanceM: Double, actualDistanceM: Double?, movingSec: Int?, restSec: Int?, longestContinuousM: Double?, note: String, createdAt: Date, updatedAt: Date) {
-        self.id=id; self.workoutId=workoutId; self.position=position; self.stroke=stroke; self.drill=drill; self.equipment=equipment; self.plannedRepeats=plannedRepeats; self.completedRepeats=completedRepeats; self.repDistanceM=repDistanceM; self.actualDistanceM=actualDistanceM; self.movingSec=movingSec; self.restSec=restSec; self.longestContinuousM=longestContinuousM; self.note=note; self.createdAt=createdAt; self.updatedAt=updatedAt
+        self.id=id; self.workoutId=workoutId; self.position=position; self.stroke=stroke; self.drill=drill; self.equipmentRaw=equipment.map { $0.joined(separator: "|") }; self.plannedRepeats=plannedRepeats; self.completedRepeats=completedRepeats; self.repDistanceM=repDistanceM; self.actualDistanceM=actualDistanceM; self.movingSec=movingSec; self.restSec=restSec; self.longestContinuousM=longestContinuousM; self.note=note; self.createdAt=createdAt; self.updatedAt=updatedAt
     }
 }
 
@@ -98,8 +105,10 @@ import SwiftData
 }
 
 @Model final class PlanModel {
-    @Attribute(.unique) var id: UUID; var title: String; var type: String; var templateId: UUID?; var startDay: String; var endDay: String?; var zoneID: String; var localHour: Int; var localMinute: Int; var weekdays: [Int]; var reminderEnabled: Bool; var leadMinutes: Int; var archived: Bool; var note: String; var createdAt: Date; var updatedAt: Date
-    init(id: UUID = UUID(), title: String, type: String, templateId: UUID?, startDay: String, endDay: String?, zoneID: String, localHour: Int, localMinute: Int, weekdays: [Int], reminderEnabled: Bool, leadMinutes: Int, archived: Bool, note: String, createdAt: Date, updatedAt: Date) { self.id=id; self.title=title; self.type=type; self.templateId=templateId; self.startDay=startDay; self.endDay=endDay; self.zoneID=zoneID; self.localHour=localHour; self.localMinute=localMinute; self.weekdays=weekdays; self.reminderEnabled=reminderEnabled; self.leadMinutes=leadMinutes; self.archived=archived; self.note=note; self.createdAt=createdAt; self.updatedAt=updatedAt }
+    @Attribute(.unique) var id: UUID; var title: String; var type: String; var templateId: UUID?; var startDay: String; var endDay: String?; var zoneID: String; var localHour: Int; var localMinute: Int; var weekdaysRaw: String
+    var weekdays: [Int] { weekdaysRaw.split(separator: ",").compactMap { Int($0) } }
+    var reminderEnabled: Bool; var leadMinutes: Int; var archived: Bool; var note: String; var createdAt: Date; var updatedAt: Date
+    init(id: UUID = UUID(), title: String, type: String, templateId: UUID?, startDay: String, endDay: String?, zoneID: String, localHour: Int, localMinute: Int, weekdays: [Int], reminderEnabled: Bool, leadMinutes: Int, archived: Bool, note: String, createdAt: Date, updatedAt: Date) { self.id=id; self.title=title; self.type=type; self.templateId=templateId; self.startDay=startDay; self.endDay=endDay; self.zoneID=zoneID; self.localHour=localHour; self.localMinute=localMinute; self.weekdaysRaw=weekdays.map(String.init).joined(separator: ","); self.reminderEnabled=reminderEnabled; self.leadMinutes=leadMinutes; self.archived=archived; self.note=note; self.createdAt=createdAt; self.updatedAt=updatedAt }
 }
 
 @Model final class PlanOccurrenceModel {

@@ -12,6 +12,8 @@ final class MotionLogUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["今日"].waitForExistence(timeout: 5))
         app.buttons["新增游泳记录"].tap()
         XCTAssertTrue(app.navigationBars["新增游泳"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["保存完成记录"].exists)
+        let saveButton = app.buttons["save-completed-workout"]
+        for _ in 0..<4 where !saveButton.exists { app.swipeUp() }
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 2))
     }
 }

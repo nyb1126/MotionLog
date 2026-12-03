@@ -52,6 +52,7 @@ struct WorkoutEditorView: View {
             Section {
                 Button { save(completed: true) } label: { Label("保存完成记录", systemImage: "checkmark.circle.fill").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("save-completed-workout")
                     .disabled(isSaving)
                 Button("保存为草稿") { save(completed: false) }
                     .frame(maxWidth: .infinity)
