@@ -1,5 +1,5 @@
 # 开发进度（由 Codex 更新）
-当前状态：M0–M4 已通过 GitHub Actions macOS/Xcode 编译与测试；当前主机为 Windows，继续实施 M5 回归、性能、无障碍与安全检查。真机签名和正式 IPA 仍需实际 Apple 签名环境。
+当前状态：M0–M5 已通过 GitHub Actions macOS/Xcode 编译与测试；当前主机为 Windows，进入 M6 云端打包与真机签名验收。真机签名和正式 IPA 仍需实际 Apple 签名环境。
 
 云端验证策略：已配置 GitHub Actions `macos-15` 日常 CI 和手动 IPA 工作流；需要将仓库推送到 GitHub 后取得首次真实 run。以后每阶段必须用对应 commit 的云端编译、XCTest/XCUITest 结果更新本文件，不能只依赖 Windows 静态检查。
 | 阶段 | 状态 | 证据/阻塞 |
@@ -9,8 +9,8 @@
 | M2 | PASS | 三类录入及明细、历史查询/日期筛选/详情/编辑/复制/删除、草稿恢复、动作搜索/上次成绩和单活动计时状态机均已实现；CRUD、计时冷启动恢复及 UI 回归已云端 PASS。 |
 | M3 | PASS | 完整区间统计、上期比较、个人纪录、身体记录、目标、计划、课程关联、模板及通知对账已实现；fixture、重算、联动、时区与重复计划测试云端通过。 |
 | M4 | PASS | 完整 ZIP/hash DTO、PBKDF2 + AES-GCM、预览、幂等合并、覆盖恢复、恢复快照、CSV、系统导出/导入 UI 已实现；往返、错误密码、损坏不改库和新容器恢复云端 PASS。 |
-| M5 | IN PROGRESS | 深色/Dynamic Type 改进、无障碍 UI 回归、1 万会话/10 万明细压力测试、Release 构建与隐私安全扫描正在实施。 |
-| M6 | TODO | Mac/账号/设备签名待确认 |
+| M5 | PASS | 深色/Dynamic Type、可访问标签审计、1 万会话/10 万明细压力测试、无签名 Release、备份/计时边界回归及隐私安全扫描均由云端 CI 验证通过。 |
+| M6 | IN PROGRESS | 未签名 IPA 云端打包待触发；正式签名、安装、升级、续签与第二设备恢复仍需 Apple 证书/profile 和实际 iPhone。 |
 
 每次更新附日期、任务 ID、修改文件、运行命令、实际结果、失败原因、剩余工作。下次从未完成任务继续。
 
@@ -145,3 +145,10 @@
 - A05 审计发现新建快速记录和分组把器材默认成空数组，会把“未知”误当“明确无辅助”；默认值已改为 `nil`，仅在用户主动开启“明确无辅助器材”后写入空数组。
 - A05/A06 修复验证：远端 commit `bbee2cc`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47068148765` SUCCESS；隐私/密钥扫描、Debug/无签名 Release 构建、半趟/0 完成组新增测试和全量 Unit/Repository/UI 测试均 PASS。
 - T205/A12 审计发现休息截止时间虽已持久化但界面无入口；新增按默认秒数开始休息、每秒倒计时、手动结束、到期归零自动清理，以及稳定 identifier 的本地休息结束通知（拒绝权限不影响训练），并补充冷恢复/到期测试，待云端验证。
+- T205/A12 修复验证：远端 commit `6952b9b`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47069278158` SUCCESS；隐私/密钥扫描、Debug 编译、无签名 Release 构建、全量 Unit/Repository XCTest 与 3 个 XCUITest 全部 PASS。
+- M5 退出结论：T501–T504 在 GitHub macOS/iOS 模拟器范围内 PASS；源代码无运行时网络 API、无无关敏感权限、无被跟踪签名秘密。A29–A31 的签名安装、覆盖升级和第二台真机恢复属于 M6，仍为 NOT RUN，不把模拟器结果冒充真机结果。
+
+## 2026-12-03 M6 T601–T604 打包与交付
+
+- 准备触发 `.github/workflows/ios-ipa.yml` 的 `unsigned` 任务，生成不可直接安装但可供 Windows 后续侧载签名的 Release iphoneos IPA、SHA-256 与构建日志；产物下载到项目内 `artifacts/`，不写入 C 盘。
+- 正式签名 job 已配置 GitHub Secrets/Environment 注入及临时钥匙串清理；当前未提供有效证书、P12 密码、provisioning profile、Team ID、正式 Bundle ID 和目标设备 UDID，因此正式签名 IPA、A29–A31 真机安装/升级/换机验收继续标记 NOT RUN。

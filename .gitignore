@@ -26,6 +26,7 @@ config/Signing.xcconfig
 ExportOptions.plist
 *.ipa
 *.xcarchive
+artifacts/
 
 # Local data and backups
 *.motionlog
