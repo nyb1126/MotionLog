@@ -1,12 +1,12 @@
 # MotionLog 运动日志 · V2.0
-2026-12-02 | Codex 实施基线 | 状态：M0 完成，M1 开发中
+2026-12-03 | Codex 实施基线 | 状态：M0–M5 云端验证通过，M6 打包与真机签名验收中
 
 ## 启动方式
-项目根目录为 `D:\owner\MotionLog`。在 macOS 上使用支持 iOS 17 的 Xcode 打开 `MotionLog.xcodeproj`，或执行 `./scripts/build.sh`；执行测试使用 `./scripts/build.sh test`。签名前复制 `config/Signing.xcconfig.example` 为本地 `config/Signing.xcconfig`，填写实际 Bundle ID 与团队，禁止提交签名凭证。当前 Windows 环境已创建工程与源码，但不能执行 Xcode 编译、模拟器或签名。
+项目根目录为 `D:\owner\MotionLog`。在 macOS 上使用支持 iOS 17 的 Xcode 打开 `MotionLog.xcodeproj`，或执行 `./scripts/build.sh`；执行测试使用 `./scripts/build.sh test`。签名前复制 `config/Signing.xcconfig.example` 为本地 `config/Signing.xcconfig`，填写实际 Bundle ID 与团队，禁止提交签名凭证。Windows 负责源码与静态检查，GitHub Actions 的 macOS runner 已持续执行真实 Xcode Debug/Release 编译、XCTest 与 iOS 模拟器 UI 测试；正式签名和目标 iPhone 安装仍需有效 Apple 证书、描述文件和设备。
 
 SwiftPM 依赖仅包含 ZIPFoundation 0.9.21，并已精确锁定在 `Package.resolved`。构建脚本把 DerivedData 放在项目 D 盘目录下；开发过程不得把工具、依赖或下载内容写入 C 盘。
 
-云端编译采用 GitHub Actions macOS runner：每次 push/PR 自动执行 Swift 编译、单元测试和 iOS 模拟器 UI 测试；手动工作流可生成未签名 IPA，或使用 GitHub Secrets 注入证书生成正式签名 IPA。配置、Artifacts 下载、Windows 安装与更新步骤见 `GITHUB_ACTIONS.md`。首次真实运行前不得把云端构建标记为 PASS。
+云端编译采用 GitHub Actions macOS runner：每次 push/PR 自动执行隐私扫描、Swift 编译、无签名 Release 构建、单元测试和 iOS 模拟器 UI 测试；手动工作流可生成未签名 IPA，或使用 GitHub Secrets 注入证书生成正式签名 IPA。配置、Artifacts 下载、Windows 安装与更新步骤见 `GITHUB_ACTIONS.md`；每次真实结果见 `PROGRESS.md`。未签名 IPA 不能直接安装，且模拟器通过不能替代真机签名验收。
 
 ## 产品目标
 个人多运动日志，覆盖手工记录、实时训练、游泳学习、身体管理、训练计划、统计和换机迁移。不需要 Apple Watch 或网络。参考 Apple Fitness 的摘要与趋势、Hevy 的组次、MySwimPro 的游泳分段、Strava 的历史日志；只借鉴交互思路，不复制品牌素材。
