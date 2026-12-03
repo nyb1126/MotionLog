@@ -33,6 +33,18 @@ final class MotionLogTests: XCTestCase {
         XCTAssertEqual(metrics.paceSecPer100M, 240)
     }
 
+    func testSwimPartialLengthAndZeroCompletedSetUseOnlyActualDistance() {
+        var draft=WorkoutDraft(type:.swim);draft.swimMode = .sets
+        draft.swimSets=[
+            SwimSetDraft(plannedRepeats:1,completedRepeats:0,repDistanceM:50),
+            SwimSetDraft(plannedRepeats:1,completedRepeats:0,repDistanceM:50,actualDistanceM:25,movingSec:60)
+        ]
+        let metrics=MetricCalculator.swim(draft:draft)
+        XCTAssertEqual(metrics.distanceM,25)
+        XCTAssertEqual(metrics.pairedDistanceM,25)
+        XCTAssertEqual(metrics.paceSecPer100M,240)
+    }
+
     func testStrengthMetricsExcludeWarmupAndBodyweight() {
         let exerciseID = UUID()
         let sets = [

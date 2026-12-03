@@ -13,6 +13,8 @@ struct WorkoutEditorView: View {
     @State private var templateName = ""
     @State private var isNamingTemplate = false
     @State private var templateSaved = false
+    @State private var pendingSwimMode: SwimMode?
+    @State private var swimModeUndo: SwimModeBackup?
 
     init(environment: AppEnvironment, draft: WorkoutDraft) {
         self.environment = environment
@@ -79,6 +81,10 @@ struct WorkoutEditorView: View {
         .alert("模板已保存", isPresented: $templateSaved) {
             Button("好", role: .cancel) {}
         }
+        .confirmationDialog("切换记录模式会替换当前模式的数据",isPresented:Binding(get:{pendingSwimMode != nil},set:{if !$0{pendingSwimMode=nil}}),titleVisibility:.visible){
+            Button("确认替换",role:.destructive){if let mode=pendingSwimMode{applySwimMode(mode)};pendingSwimMode=nil}
+            Button("取消",role:.cancel){pendingSwimMode=nil}
+        } message:{Text("切换后可在保存或离开前撤销。")}
     }
 
     @ViewBuilder private var swimSection: some View {
@@ -86,8 +92,9 @@ struct WorkoutEditorView: View {
             Picker("水域", selection: $draft.waterType) { Text("泳池").tag(WaterType.pool); Text("公开水域").tag(WaterType.openWater) }
                 .pickerStyle(.segmented)
             if draft.waterType == .pool { OptionalDoubleField("泳池长度（米）", value: $draft.poolLengthM) }
-            Picker("记录模式", selection: $draft.swimMode) { Text("快速总量").tag(SwimMode.quick); Text("详细分组").tag(SwimMode.sets) }
+            Picker("记录模式", selection: Binding(get:{draft.swimMode},set:requestSwimMode)) { Text("快速总量").tag(SwimMode.quick); Text("详细分组").tag(SwimMode.sets) }
                 .pickerStyle(.segmented)
+            if swimModeUndo != nil { Button("撤销上次模式切换",systemImage:"arrow.uturn.backward"){undoSwimModeChange()} }
         }
         if draft.swimMode == .quick {
             Section("快速总量") {
@@ -174,6 +181,27 @@ struct WorkoutEditorView: View {
         draft.strengthSets.append(StrengthSetDraft(exerciseId: exercise.id, exerciseName: exercise.name, metricMode: exercise.metricMode, restSec: environment.settings.autoRestEnabled ? environment.settings.defaultRestSec : nil))
     }
 
+    private func requestSwimMode(_ mode:SwimMode) {
+        guard mode != draft.swimMode else{return}
+        let hasCurrentData = draft.swimMode == .quick
+            ? (draft.quickDistanceM != nil || draft.quickLongestM != nil || draft.quickEquipment != nil)
+            : !draft.swimSets.isEmpty
+        if hasCurrentData { pendingSwimMode=mode } else { applySwimMode(mode) }
+    }
+
+    private func applySwimMode(_ mode:SwimMode) {
+        swimModeUndo=SwimModeBackup(mode:draft.swimMode,quickDistanceM:draft.quickDistanceM,quickLongestM:draft.quickLongestM,quickEquipment:draft.quickEquipment,sets:draft.swimSets)
+        draft.swimMode=mode
+        if mode == .quick { draft.swimSets=[] }
+        else { draft.quickDistanceM=nil;draft.quickLongestM=nil;draft.quickEquipment=nil }
+    }
+
+    private func undoSwimModeChange() {
+        guard let backup=swimModeUndo else{return}
+        draft.swimMode=backup.mode;draft.quickDistanceM=backup.quickDistanceM;draft.quickLongestM=backup.quickLongestM;draft.quickEquipment=backup.quickEquipment;draft.swimSets=backup.sets
+        swimModeUndo=nil
+    }
+
     private func loadPreviousPerformance() {
         guard let selectedExerciseID else { previousPerformance = nil; return }
         do { previousPerformance = try environment.repository.latestStrengthPerformance(exerciseId: selectedExerciseID, excluding: draft.id) }
@@ -212,6 +240,14 @@ struct WorkoutEditorView: View {
             errorMessage = error.localizedDescription
         }
     }
+}
+
+private struct SwimModeBackup {
+    let mode:SwimMode
+    let quickDistanceM:Double?
+    let quickLongestM:Double?
+    let quickEquipment:[SwimEquipment]?
+    let sets:[SwimSetDraft]
 }
 
 private struct OptionalDoubleField: View {
