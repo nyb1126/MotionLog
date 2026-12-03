@@ -6,7 +6,7 @@
 |---|---|---|
 | M0 | PASS | T001–T003 工程、共享 Scheme、资源、真实空态导航和签名配置已创建；Windows 静态检查 PASS，Xcode 编译/签名 BLOCKED。 |
 | M1 | PASS | SchemaV1、DTO、统一校验/计算、Repository、31 个动作 seed、辅助数据 CRUD 已实现；磁盘重开、seed 幂等、同 UUID 更新和级联删除均由云端 XCTest 验证通过。 |
-| M2 | IN PROGRESS | 三类录入、历史查询/详情/编辑/复制/删除、草稿恢复、单活动计时状态机已实现；首启/打开编辑器 XCUITest 已云端 PASS，新增三类型 CRUD 与计时冷启动恢复测试待云端验证。 |
+| M2 | PASS | 三类录入及明细、历史查询/日期筛选/详情/编辑/复制/删除、草稿恢复、动作搜索/上次成绩和单活动计时状态机均已实现；CRUD、计时冷启动恢复及 UI 回归已云端 PASS。 |
 | M3 | IN PROGRESS | 周/月/年真实统计、身体记录、目标、计划、课程包、动作库、训练模板与偏好设置已实现；课程关联、计划 occurrence 和本地通知对账已落地，个人纪录与完整统计仍未完成。 |
 | M4 | IN PROGRESS | ZIPFoundation 0.9.21 已精确锁定；四类 CSV+ZIP 系统分享已实现；完整备份 DTO、导入事务与加密尚未实现。 |
 | M5 | TODO | 未实施 |
@@ -76,6 +76,7 @@
 - Windows Tree-sitter/PBX 静态检查 PASS；新增 XCTest 待 GitHub Actions macOS/Xcode 云端运行，通过后继续补齐 M2 交互回归并评估阶段退出条件。
 - M2 首轮云端验证：commit `e10bdeae5a41caaffa4dfbe979b63fda5969c721`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47010127264`；macOS/Xcode 作业 2 分 15 秒 SUCCESS，三类型 CRUD、计时器冷启动恢复以及既有 UI 回归全部 PASS，Artifact `ios-ci-14` 已生成。需求核验发现首页目标进度、历史月历/日期筛选、备注搜索和草稿分区仍缺失，因此 M2 保持 IN PROGRESS 并继续实现。
 - R01/R08 补齐验证：commit `d82dbb6`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47011059255`；首页真实目标进度、历史图形日期筛选、备注搜索及草稿独立分区完成，macOS/Xcode 作业 2 分 18 秒 SUCCESS，Artifact `ios-ci-15` 已生成。继续补齐 R05 动作搜索与上次成绩。
+- R05/M2 最终验证：commit `1f06e849a4cd5bbd2b815c61f532c9dd4d300273`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47011745748`；动作库按名称/肌群/器械搜索、最近已完成非热身组“上次成绩”查询与 UI 展示完成，Repository 断言验证结果来自真实记录；macOS/Xcode 作业 2 分 11 秒 SUCCESS，Artifact `ios-ci-16` 已生成。结合 Run #14、#15 的证据，M2 标记 PASS。
 
 ## 2026-12-02 M1–M4 首轮实现
 
