@@ -155,6 +155,89 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(try context.fetch(FetchDescriptor<PlanModel>()).count, 1)
     }
 
+    func testAllSportTypesCreateUpdateAndDeleteWithTheirDetails() throws {
+        let container = try makeContainer()
+        let now = Date(timeIntervalSince1970: 1_796_299_200)
+        let repository = WorkoutRepository(container: container, clock: FixedClock(date: now))
+        try repository.prepareStore()
+        let exercise = try XCTUnwrap(repository.exercises().first { $0.metricMode == .weighted })
+
+        var swim = completedDraft(type: .swim, now: now)
+        swim.swimMode = .quick
+        swim.stroke = .freestyle
+        swim.quickDistanceM = 600
+        swim.quickEquipment = []
+
+        var strength = completedDraft(type: .strength, now: now)
+        strength.strengthSets = [StrengthSetDraft(exerciseId: exercise.id, exerciseName: exercise.name, metricMode: .weighted, weightKg: 40, reps: 8)]
+
+        var cardio = completedDraft(type: .cardio, now: now)
+        cardio.cardioSubtype = .run
+        cardio.locationType = .outdoor
+        cardio.cardioDistanceM = 5_000
+
+        for draft in [swim, strength, cardio] { _ = try repository.save(draft) }
+        XCTAssertEqual(try repository.fetch().count, 3)
+
+        swim.quickDistanceM = 800
+        strength.strengthSets[0].weightKg = 45
+        cardio.cardioDistanceM = 6_000
+        for draft in [swim, strength, cardio] { _ = try repository.save(draft) }
+
+        XCTAssertEqual(try repository.fetchDraft(id: swim.id)?.quickDistanceM, 800)
+        XCTAssertEqual(try repository.fetchDraft(id: strength.id)?.strengthSets.first?.weightKg, 45)
+        XCTAssertEqual(try repository.fetchDraft(id: cardio.id)?.cardioDistanceM, 6_000)
+        XCTAssertEqual(try repository.fetch().count, 3)
+
+        for id in [swim.id, strength.id, cardio.id] { try repository.delete(id: id) }
+        XCTAssertTrue(try repository.fetch().isEmpty)
+        let context = ModelContext(container)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<SwimDetailModel>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<StrengthSetModel>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<CardioDetailModel>()).isEmpty)
+    }
+
+    func testActiveTimerRecoversAcrossRepositoryRecreation() throws {
+        let container = try makeContainer()
+        let start = Date(timeIntervalSince1970: 1_796_299_200)
+        let workoutID = UUID()
+        let firstRepository = WorkoutRepository(container: container, clock: FixedClock(date: start))
+        try firstRepository.prepareStore()
+        var draft = WorkoutDraft(id: workoutID, type: .cardio)
+        draft.cardioSubtype = .run
+        _ = try firstRepository.startTimer(draft)
+
+        let afterTwoMinutes = start.addingTimeInterval(120)
+        let restoredRepository = WorkoutRepository(container: container, clock: FixedClock(date: afterTwoMinutes))
+        let restored = try XCTUnwrap(restoredRepository.activeSession())
+        XCTAssertEqual(restored.workoutId, workoutID)
+        XCTAssertEqual(restored.status, .active)
+        XCTAssertEqual(restored.elapsed(at: afterTwoMinutes), 120)
+
+        let paused = try restoredRepository.pauseTimer()
+        XCTAssertEqual(paused.status, .paused)
+        XCTAssertEqual(paused.elapsed(at: afterTwoMinutes), 120)
+
+        let coldRepository = WorkoutRepository(container: container, clock: FixedClock(date: afterTwoMinutes.addingTimeInterval(300)))
+        XCTAssertEqual(try coldRepository.activeSession()?.elapsed(at: afterTwoMinutes.addingTimeInterval(300)), 120)
+        let review = try coldRepository.finishTimer()
+        XCTAssertEqual(review.status, .review)
+        XCTAssertEqual(review.durationSec, 120)
+        try coldRepository.discardActiveSession(keepDraft: true)
+        XCTAssertNil(try coldRepository.activeSession())
+        XCTAssertEqual(try coldRepository.fetchDraft(id: workoutID)?.status, .draft)
+    }
+
+    private func completedDraft(type: SportType, now: Date) -> WorkoutDraft {
+        var draft = WorkoutDraft(type: type)
+        draft.status = .completed
+        draft.startAt = now.addingTimeInterval(-1800)
+        draft.endAt = now
+        draft.durationSec = 1800
+        draft.movingSec = 1500
+        return draft
+    }
+
     private func makeContainer(storeURL: URL? = nil) throws -> ModelContainer {
         let schema = Schema(versionedSchema: MotionLogSchemaV1.self)
         let configuration: ModelConfiguration
