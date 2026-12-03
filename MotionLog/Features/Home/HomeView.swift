@@ -5,6 +5,7 @@ struct HomeView: View {
     @State private var addingType: SportType?
     @State private var editorDraft: WorkoutDraft?
     @State private var errorMessage: String?
+    @State private var goals: [GoalDTO] = []
 
     private var weekWorkouts: [WorkoutSummary] {
         let calendar = Calendar(identifier: .iso8601)
@@ -29,6 +30,25 @@ struct HomeView: View {
                 HStack(spacing: 12) {
                     MetricCard(title: "本周训练") { Text("\(weekWorkouts.count) 次").font(.title.bold()) }
                     MetricCard(title: "本周时长") { Text(weekWorkouts.reduce(0) { $0 + $1.durationSec }.durationText).font(.title3.bold()) }
+                }
+
+                if !activeGoals.isEmpty {
+                    Text("目标进度").font(.title2.bold())
+                    ForEach(activeGoals) { goal in
+                        let progress = goalProgress(goal)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(goalTitle(goal)).font(.headline)
+                                Spacer()
+                                Text("\(progress.current.formatted()) / \(goal.targetValue.formatted()) \(goalUnit(goal))")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
+                            ProgressView(value: min(progress.current, goal.targetValue), total: max(goal.targetValue, 1))
+                                .tint(MotionTheme.brand)
+                        }
+                        .padding(12)
+                        .background(.background, in: RoundedRectangle(cornerRadius: 14))
+                    }
                 }
 
                 Text("快速新增").font(.title2.bold())
@@ -66,7 +86,54 @@ struct HomeView: View {
             NavigationStack { WorkoutEditorView(environment: environment, draft: environment.newDraft(type:type)) }
         }
         .sheet(item:$editorDraft){draft in NavigationStack{WorkoutEditorView(environment:environment,draft:draft)}}
+        .task { loadGoals() }
         .alert("无法读取草稿",isPresented:Binding(get:{errorMessage != nil},set:{if !$0{errorMessage=nil}})){Button("好",role:.cancel){}}message:{Text(errorMessage ?? "未知错误")}
+    }
+
+    private var activeGoals: [GoalDTO] {
+        let today = dayString(Date())
+        return goals.filter { $0.enabled && $0.startDay <= today && ($0.endDay == nil || today <= $0.endDay!) }
+    }
+
+    private func goalProgress(_ goal: GoalDTO) -> (current: Double, workouts: [WorkoutSummary]) {
+        let calendar = Calendar(identifier: .iso8601)
+        let component: Calendar.Component = goal.period == .week ? .weekOfYear : .month
+        let interval = calendar.dateInterval(of: component, for: Date())
+        let matched = environment.completedWorkouts.filter {
+            interval?.contains($0.startAt) == true && (goal.sportType == nil || $0.type == goal.sportType)
+        }
+        let current: Double
+        switch goal.metric {
+        case .sessions: current = Double(matched.count)
+        case .duration: current = Double(matched.reduce(0) { $0 + $1.durationSec })
+        case .swimDistance: current = matched.filter { $0.type == .swim }.reduce(0) { $0 + ($1.distanceM ?? 0) }
+        }
+        return (current, matched)
+    }
+
+    private func loadGoals() {
+        do { goals = try environment.supportingRepository.goals() }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    private func goalTitle(_ goal: GoalDTO) -> String {
+        let period = goal.period == .week ? "每周" : "每月"
+        let sport = goal.sportType?.title ?? "全部运动"
+        switch goal.metric {
+        case .sessions: return "\(period) · \(sport)次数"
+        case .duration: return "\(period) · \(sport)时长"
+        case .swimDistance: return "\(period) · 游泳距离"
+        }
+    }
+
+    private func goalUnit(_ goal: GoalDTO) -> String {
+        switch goal.metric { case .sessions: "次"; case .duration: "秒"; case .swimDistance: "米" }
+    }
+
+    private func dayString(_ date: Date) -> String {
+        let formatter = DateFormatter(); formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
     }
 }
 

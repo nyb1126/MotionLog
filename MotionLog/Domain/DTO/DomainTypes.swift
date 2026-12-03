@@ -125,6 +125,7 @@ struct WorkoutSummary: Identifiable, Hashable, Sendable {
     let durationSec: Int
     let title: String
     let venue: String?
+    let note: String
     let distanceM: Double?
     let setCount: Int
 }

@@ -4,37 +4,68 @@ struct HistoryView: View {
     @Bindable var environment: AppEnvironment
     @State private var search = ""
     @State private var filter: SportType?
+    @State private var dateFilterEnabled = false
+    @State private var selectedDate = Date()
     @State private var addingType: SportType?
     @State private var deletionTarget: WorkoutSummary?
     @State private var errorMessage: String?
 
     private var records: [WorkoutSummary] {
         environment.completedWorkouts.filter { record in
-            (filter == nil || record.type == filter) && (search.isEmpty || record.title.localizedCaseInsensitiveContains(search) || (record.venue ?? "").localizedCaseInsensitiveContains(search))
+            (filter == nil || record.type == filter) &&
+            (!dateFilterEnabled || Calendar.current.isDate(record.startAt, inSameDayAs: selectedDate)) &&
+            (search.isEmpty || record.title.localizedCaseInsensitiveContains(search) || (record.venue ?? "").localizedCaseInsensitiveContains(search) || record.note.localizedCaseInsensitiveContains(search))
+        }
+    }
+
+    private var drafts: [WorkoutSummary] {
+        environment.drafts.filter { record in
+            (filter == nil || record.type == filter) &&
+            (!dateFilterEnabled || Calendar.current.isDate(record.startAt, inSameDayAs: selectedDate)) &&
+            (search.isEmpty || record.title.localizedCaseInsensitiveContains(search) || (record.venue ?? "").localizedCaseInsensitiveContains(search) || record.note.localizedCaseInsensitiveContains(search))
         }
     }
 
     var body: some View {
         List {
-            Picker("运动类型", selection: $filter) {
-                Text("全部").tag(SportType?.none)
-                ForEach(SportType.allCases) { Text($0.title).tag(Optional($0)) }
+            Section("筛选") {
+                Picker("运动类型", selection: $filter) {
+                    Text("全部").tag(SportType?.none)
+                    ForEach(SportType.allCases) { Text($0.title).tag(Optional($0)) }
+                }
+                .pickerStyle(.segmented)
+                Toggle("按日期筛选", isOn: $dateFilterEnabled)
+                if dateFilterEnabled {
+                    DatePicker("选择日期", selection: $selectedDate, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                    Button("清除日期筛选") { dateFilterEnabled = false }
+                }
             }
-            .pickerStyle(.segmented)
 
-            if records.isEmpty {
+            if records.isEmpty && drafts.isEmpty {
                 ContentUnavailableView.search(text: search)
-            } else {
+            }
+            if !drafts.isEmpty {
+                Section("草稿") {
+                    ForEach(drafts) { workout in
+                        NavigationLink { WorkoutDetailView(environment: environment, workoutID: workout.id) } label: { WorkoutSummaryRow(workout: workout) }
+                            .swipeActions { Button(role: .destructive) { deletionTarget = workout } label: { Label("删除", systemImage: "trash") } }
+                    }
+                }
+            }
+            if !records.isEmpty {
+                Section("已完成") {
                 ForEach(records) { workout in
                     NavigationLink { WorkoutDetailView(environment: environment, workoutID: workout.id) } label: { WorkoutSummaryRow(workout: workout) }
                         .swipeActions {
                             Button(role: .destructive) { deletionTarget = workout } label: { Label("删除", systemImage: "trash") }
                         }
                 }
+                }
             }
         }
         .navigationTitle("记录")
-        .searchable(text: $search, prompt: "搜索标题或场馆")
+        .searchable(text: $search, prompt: "搜索标题、场馆或备注")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu { ForEach(SportType.allCases) { type in Button { addingType = type } label: { Label(type.title, systemImage: type.symbol) } } } label: { Label("新增记录", systemImage: "plus") }

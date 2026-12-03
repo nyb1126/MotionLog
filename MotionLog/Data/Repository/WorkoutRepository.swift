@@ -216,7 +216,7 @@ final class WorkoutRepository {
         case .cardio:
             distance = try context.fetch(FetchDescriptor<CardioDetailModel>(predicate: #Predicate { $0.workoutId == id })).first?.distanceM
         }
-        return WorkoutSummary(id:model.id, type:type, status:WorkoutStatus(rawValue:model.status) ?? .draft, startAt:model.startAt, durationSec:model.durationSec, title:model.title ?? type.title, venue:model.venue, distanceM:distance, setCount:setCount)
+        return WorkoutSummary(id:model.id, type:type, status:WorkoutStatus(rawValue:model.status) ?? .draft, startAt:model.startAt, durationSec:model.durationSec, title:model.title ?? type.title, venue:model.venue, note:model.note, distanceM:distance, setCount:setCount)
     }
 
     private func deleteDetails(workoutId: UUID) throws {
