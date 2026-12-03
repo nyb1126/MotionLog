@@ -138,19 +138,27 @@ struct ActiveSessionView:View {
         VStack(spacing:24) {
             if let session=environment.activeSession {
                 Image(systemName:session.type.symbol).font(.system(size:56)).foregroundStyle(MotionTheme.color(for:session.type))
-                TimelineView(.periodic(from:.now,by:1)) { context in Text(timeText(session.elapsed(at:context.date))).font(.system(size:timerFontSize,weight:.semibold,design:.rounded)).minimumScaleFactor(0.55).lineLimit(1).monospacedDigit().accessibilityLabel("已训练 \(session.elapsed(at:context.date)) 秒") }
+                TimelineView(.periodic(from:.now,by:1)) { context in
+                    VStack(spacing:8){
+                        Text(timeText(session.elapsed(at:context.date))).font(.system(size:timerFontSize,weight:.semibold,design:.rounded)).minimumScaleFactor(0.55).lineLimit(1).monospacedDigit().accessibilityLabel("已训练 \(session.elapsed(at:context.date)) 秒")
+                        if session.restEndAt != nil { Text("休息 \(session.restRemaining(at:context.date)) 秒").font(.title2.monospacedDigit()).foregroundStyle(MotionTheme.brand).accessibilityLabel("休息剩余 \(session.restRemaining(at:context.date)) 秒") }
+                    }
+                }
                 Text(session.status == .paused ? "已暂停" : "训练中").foregroundStyle(.secondary)
                 HStack(spacing:16) {
                     if session.status == .paused { Button { action{try environment.resumeTimer()} } label:{Label("继续",systemImage:"play.fill")}.buttonStyle(.borderedProminent) }
                     else { Button { action{try environment.pauseTimer()} } label:{Label("暂停",systemImage:"pause.fill")}.buttonStyle(.borderedProminent) }
                     Button(role:.destructive){confirmFinish=true}label:{Label("结束",systemImage:"stop.fill")}.buttonStyle(.bordered)
                 }
+                if session.restEndAt == nil,session.status == .active { Button{action{try environment.beginRest(seconds:environment.settings.defaultRestSec)}}label:{Label("开始休息 \(environment.settings.defaultRestSec) 秒",systemImage:"hourglass")}.buttonStyle(.bordered).disabled(environment.settings.defaultRestSec <= 0) }
+                else if session.restEndAt != nil { Button{action{try environment.endRest()}}label:{Label("结束休息",systemImage:"xmark.circle")}.buttonStyle(.bordered) }
             } else { ContentUnavailableView("没有进行中的训练",systemImage:"timer") }
             Spacer()
         }.padding(24).navigationTitle("实时训练").navigationBarTitleDisplayMode(.inline)
         .task {
             while !Task.isCancelled {
                 if environment.activeSession?.hasClockRollback(at:Date()) == true { showClockRollback=true }
+                if let restEndAt=environment.activeSession?.restEndAt,restEndAt <= Date(){try? environment.endRest()}
                 try? await Task.sleep(for:.seconds(1))
             }
         }

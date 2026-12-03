@@ -393,6 +393,20 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(try normalRepository.activeSession()?.elapsed(at: rolledBack.addingTimeInterval(60)), 0)
     }
 
+    func testRestCountdownPersistsExpiresAtZeroAndCanBeCleared() throws {
+        let container=try makeContainer();let start=Date(timeIntervalSince1970:1_796_299_200)
+        let repository=WorkoutRepository(container:container,clock:FixedClock(date:start));try repository.prepareStore()
+        var draft=WorkoutDraft(type:.strength);_=try repository.startTimer(draft)
+        let resting=try repository.beginRest(seconds:90)
+        XCTAssertEqual(resting.restRemaining(at:start),90)
+
+        let later=start.addingTimeInterval(120)
+        let restored=WorkoutRepository(container:container,clock:FixedClock(date:later))
+        XCTAssertEqual(try restored.activeSession()?.restRemaining(at:later),0)
+        XCTAssertNotNil(try restored.activeSession()?.restEndAt)
+        XCTAssertNil(try restored.endRest().restEndAt)
+    }
+
     private func completedDraft(type: SportType, now: Date) -> WorkoutDraft {
         var draft = WorkoutDraft(type: type)
         draft.status = .completed

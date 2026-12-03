@@ -143,3 +143,5 @@
 - A20–A23 补强验证：远端 commit `cd0312c`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47067231155` SUCCESS；隐私/密钥扫描、Debug/无签名 Release 构建、扩展后的 Unit/Repository XCTest 与 3 个 XCUITest 全部 PASS。
 - A06 交互审计发现游泳快速总量与分组模式可直接切换，缺少规范要求的替换确认/撤销；已增加有数据时的确认、切换时清理另一模式数据、保存前一键撤销，并补充半趟实际距离与 0 完成组统计回归，待云端验证。
 - A05 审计发现新建快速记录和分组把器材默认成空数组，会把“未知”误当“明确无辅助”；默认值已改为 `nil`，仅在用户主动开启“明确无辅助器材”后写入空数组。
+- A05/A06 修复验证：远端 commit `bbee2cc`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47068148765` SUCCESS；隐私/密钥扫描、Debug/无签名 Release 构建、半趟/0 完成组新增测试和全量 Unit/Repository/UI 测试均 PASS。
+- T205/A12 审计发现休息截止时间虽已持久化但界面无入口；新增按默认秒数开始休息、每秒倒计时、手动结束、到期归零自动清理，以及稳定 identifier 的本地休息结束通知（拒绝权限不影响训练），并补充冷恢复/到期测试，待云端验证。
