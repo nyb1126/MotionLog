@@ -58,6 +58,7 @@
 - 第六次修复：在 App 的 Debug xcconfig 显式启用 `ENABLE_TESTABILITY = YES`，与测试 target 的 `@testable import MotionLog` 保持一致。待下一 commit 云端复验。
 - 第七次验证：commit `43a631eed68b86543e37bc842cfcfca52d1a11a2`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47006401172`；Xcode 编译成功，12 个 Unit/Repository XCTest 全部 PASS；唯一 XCUITest 因表单底部按钮尚未进入惰性加载的可访问性树，在第 15 行断言失败。日志同时发现 SwiftData 对数组属性产生 CoreData materialization 警告。
 - 第七次修复：为真实保存按钮增加稳定 accessibility identifier，并在 UI 测试中滚动到按钮后断言；将 SwiftData 中器材与星期数组改为标量字符串持久化加类型安全计算属性，消除 CoreData 对 `Array` 变换类型的警告。待下一 commit 云端复验。
+- 第八次验证（首次全绿）：commit `0cc140208e3c98cca39250873efd01e54cd941ca`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47007183054`；GitHub-hosted `macos-15` / Xcode 16.4 作业耗时 2 分 58 秒，`build-for-testing`、Unit/Repository XCTest 与 XCUITest 全部 SUCCESS，生成 Artifact `ios-ci-8`。这是项目首次真实云端编译及测试全绿；后续阶段继续按 commit 云端验证。
 
 ## 2026-12-02 M1–M4 首轮实现
 
