@@ -131,12 +131,13 @@ struct ActiveSessionView:View {
     @State private var reviewDraft:WorkoutDraft?
     @State private var errorMessage:String?
     @State private var confirmFinish=false
+    @ScaledMetric(relativeTo:.largeTitle) private var timerFontSize=54
 
     var body:some View {
         VStack(spacing:24) {
             if let session=environment.activeSession {
                 Image(systemName:session.type.symbol).font(.system(size:56)).foregroundStyle(MotionTheme.color(for:session.type))
-                TimelineView(.periodic(from:.now,by:1)) { context in Text(timeText(session.elapsed(at:context.date))).font(.system(size:54,weight:.semibold,design:.rounded)).monospacedDigit().accessibilityLabel("已训练 \(session.elapsed(at:context.date)) 秒") }
+                TimelineView(.periodic(from:.now,by:1)) { context in Text(timeText(session.elapsed(at:context.date))).font(.system(size:timerFontSize,weight:.semibold,design:.rounded)).minimumScaleFactor(0.55).lineLimit(1).monospacedDigit().accessibilityLabel("已训练 \(session.elapsed(at:context.date)) 秒") }
                 Text(session.status == .paused ? "已暂停" : "训练中").foregroundStyle(.secondary)
                 HStack(spacing:16) {
                     if session.status == .paused { Button { action{try environment.resumeTimer()} } label:{Label("继续",systemImage:"play.fill")}.buttonStyle(.borderedProminent) }
