@@ -120,10 +120,23 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(try BackupService.decode(url:encrypted,password:"correct-horse").1.workouts.first?.id,draft.id)
         XCTAssertThrowsError(try BackupService.decode(url:encrypted,password:"wrong-password"))
 
+        let restoredContainer=try makeContainer();let decoded=try BackupService.decode(url:plain)
+        let initialPreview=try BackupService.preview(container:restoredContainer,payload:decoded.1)
+        XCTAssertEqual(initialPreview.incomingWorkouts,1)
+        XCTAssertGreaterThan(initialPreview.newRecords,0)
+        try BackupService.restore(container:restoredContainer,payload:decoded.1)
+        XCTAssertEqual(try WorkoutRepository(container:restoredContainer).fetchDraft(id:draft.id)?.cardioDistanceM,5000)
+        let repeatedPreview=try BackupService.preview(container:restoredContainer,payload:decoded.1)
+        XCTAssertEqual(repeatedPreview.newRecords,0)
+        XCTAssertEqual(repeatedPreview.conflictingRecords,0)
+        try BackupService.restore(container:restoredContainer,payload:decoded.1)
+        XCTAssertEqual(try WorkoutRepository(container:restoredContainer).fetch().count,1)
+
         var damaged=try Data(contentsOf:plain);damaged[damaged.count/2] ^= 0x01
         let damagedURL=FileManager.default.temporaryDirectory.appendingPathComponent("damaged-\(UUID().uuidString).motionlog")
         try damaged.write(to:damagedURL,options:.atomic);defer{try? FileManager.default.removeItem(at:damagedURL)}
         XCTAssertThrowsError(try BackupService.decode(url:damagedURL))
+        XCTAssertEqual(try WorkoutRepository(container:restoredContainer).fetch().count,1)
     }
 
     func testTemplateCreatesIndependentDraftsAndClearsCompletion() throws {

@@ -117,3 +117,6 @@
 - 新增明文/加密解码、错误密码、损坏文件无效化 XCTest；Windows Tree-sitter/PBX/差异检查 PASS，待 GitHub Actions macOS/Xcode 验证后继续 T403–T404 导入预览与事务恢复。
 - 首轮云端验证：commit `776c186c8b65040fc74a9744e409d058c1e84fe3`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47047703493` 在 Swift 编译阶段失败；完整日志定位为导出入口缺少 MainActor 隔离，以及 CommonCrypto 的 Swift 类型名应为 `CCPBKDFAlgorithm`。已按平台 API 修正，未削减加密参数或测试覆盖，待复验。
 - 第二轮云端验证：commit `6f37d37f31172fdfe06d39a739f373e07d57a609`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47048064467` 已编译成功；23 个 Unit/Repository XCTest 中 22 个 PASS，XCUITest PASS。唯一失败暴露同一秒连续导出明文与加密备份会产生同名路径并互相覆盖，现改为时间戳加随机唯一后缀，待复验。
+- 第三轮云端验证：commit `b276683`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47048614929` SUCCESS；明文与加密备份并行生成不再冲突，23 个 Unit/Repository XCTest 与 1 个 XCUITest 全部 PASS。
+- T403–T404 开始实现：新增导入预览（新增/相同/冲突/设置差异）、默认保留本地的幂等合并、覆盖恢复、活动计时阻断、内置动作 seedKey/UUID 防冲突、一次 SwiftData 提交与失败 rollback；提交前在 Application Support/Recovery 生成完整恢复快照并仅保留最近 3 个。
+- 新增“新容器恢复后专项数据一致、重复导入无增量、损坏文件不修改已恢复数据”测试；Windows 静态检查 PASS，待下一次云端验证。

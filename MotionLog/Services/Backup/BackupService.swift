@@ -35,6 +35,16 @@ struct BackupPayload: Codable, Equatable, Sendable {
     var counts:[String:Int]{["workouts":workouts.count,"swimDetails":swimDetails.count,"swimSets":swimSets.count,"exercises":exercises.count,"strengthSets":strengthSets.count,"cardioDetails":cardioDetails.count,"bodyMetrics":bodyMetrics.count,"goals":goals.count,"coursePacks":coursePacks.count,"courseLessons":courseLessons.count,"templates":templates.count,"plans":plans.count,"planOccurrences":planOccurrences.count]}
 }
 
+struct BackupImportPreview:Equatable,Sendable {
+    let newRecords:Int
+    let identicalRecords:Int
+    let conflictingRecords:Int
+    let incomingWorkouts:Int
+    let settingsDiffer:Bool
+}
+
+enum BackupImportMode:Equatable,Sendable {case mergeKeepLocal,replaceAll}
+
 enum BackupService {
     private static let magic=Data("MLOGENC1".utf8)
     private static let maxArchiveBytes=100*1024*1024
@@ -86,6 +96,46 @@ enum BackupService {
         return (manifest,payload)
     }
 
+    @MainActor static func preview(container:ModelContainer,payload:BackupPayload)throws->BackupImportPreview {
+        try validate(payload);let local=try snapshot(container:container);var added=0,same=0,conflict=0
+        func tally<T:Equatable>(_ incoming:[T],_ current:[T],id:(T)->UUID){let map=Dictionary(uniqueKeysWithValues:current.map{(id($0),$0)});for item in incoming{guard let existing=map[id(item)]else{added+=1;continue};if existing == item{same+=1}else{conflict+=1}}}
+        tally(payload.workouts,local.workouts,id:\.id);tally(payload.swimDetails,local.swimDetails,id:\.id);tally(payload.swimSets,local.swimSets,id:\.id);tally(payload.exercises,local.exercises,id:\.id);tally(payload.strengthSets,local.strengthSets,id:\.id);tally(payload.cardioDetails,local.cardioDetails,id:\.id);tally(payload.bodyMetrics,local.bodyMetrics,id:\.id);tally(payload.goals,local.goals,id:\.id);tally(payload.coursePacks,local.coursePacks,id:\.id);tally(payload.courseLessons,local.courseLessons,id:\.id);tally(payload.templates,local.templates,id:\.id);tally(payload.plans,local.plans,id:\.id);tally(payload.planOccurrences,local.planOccurrences,id:\.id)
+        return BackupImportPreview(newRecords:added,identicalRecords:same,conflictingRecords:conflict,incomingWorkouts:payload.workouts.count,settingsDiffer:payload.settings != local.settings)
+    }
+
+    @MainActor static func restore(container:ModelContainer,payload:BackupPayload,mode:BackupImportMode=.mergeKeepLocal,importSettings:Bool=false)throws {
+        try validate(payload)
+        let context=ModelContext(container);context.autosaveEnabled=false
+        guard try context.fetch(FetchDescriptor<ActiveTimerModel>()).isEmpty else{throw AppError.validation([.init(field:"activeTimer",code:"busy",message:"请先完成或保存正在进行的训练")])}
+        let localExercises=try context.fetch(FetchDescriptor<ExerciseModel>())
+        let localSeed=Dictionary(uniqueKeysWithValues:localExercises.compactMap{exercise in exercise.seedKey.map{($0,exercise.id)}})
+        for exercise in payload.exercises{if let seed=exercise.seedKey,let localID=localSeed[seed],localID != exercise.id{throw AppError.corruptBackup("内置动作 seedKey 与 UUID 不兼容")}}
+        try writeRecoverySnapshot(container:container)
+        do {
+            if mode == .replaceAll {
+                try deleteAllBackupEntities(context)
+            }
+            let existingWorkoutIDs=Set(try context.fetch(FetchDescriptor<WorkoutModel>()).map(\.id))
+            let incomingWorkoutIDs=Set(payload.workouts.map(\.id))
+            let acceptedWorkoutIDs=mode == .replaceAll ? incomingWorkoutIDs:incomingWorkoutIDs.subtracting(existingWorkoutIDs)
+            let workoutExisting=Set(try context.fetch(FetchDescriptor<WorkoutModel>()).map(\.id));for x in payload.workouts where !workoutExisting.contains(x.id){context.insert(WorkoutModel(id:x.id,type:x.type,status:x.status,startAt:x.startAt,endAt:x.endAt,zoneID:x.zoneID,durationSec:x.durationSec,movingSec:x.movingSec,venue:x.venue,note:x.note,rpe:x.rpe,avgHeartRate:x.avgHeartRate,energyKcal:x.energyKcal,source:x.source,title:x.title,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let swimDetailExisting=Set(try context.fetch(FetchDescriptor<SwimDetailModel>()).map(\.id));for x in payload.swimDetails where acceptedWorkoutIDs.contains(x.workoutId) && !swimDetailExisting.contains(x.id){context.insert(SwimDetailModel(id:x.id,workoutId:x.workoutId,mode:x.mode,waterType:x.waterType,poolLengthM:x.poolLengthM,stroke:x.stroke,quickDistanceM:x.quickDistanceM,quickLongestM:x.quickLongestM,quickEquipment:x.quickEquipment,coachNote:x.coachNote,breathingScore:x.breathingScore,kickScore:x.kickScore,strokeScore:x.strokeScore,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let swimSetExisting=Set(try context.fetch(FetchDescriptor<SwimSetModel>()).map(\.id));for x in payload.swimSets where acceptedWorkoutIDs.contains(x.workoutId) && !swimSetExisting.contains(x.id){context.insert(SwimSetModel(id:x.id,workoutId:x.workoutId,position:x.position,stroke:x.stroke,drill:x.drill,equipment:x.equipment,plannedRepeats:x.plannedRepeats,completedRepeats:x.completedRepeats,repDistanceM:x.repDistanceM,actualDistanceM:x.actualDistanceM,movingSec:x.movingSec,restSec:x.restSec,longestContinuousM:x.longestContinuousM,note:x.note,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let exerciseExisting=Set(try context.fetch(FetchDescriptor<ExerciseModel>()).map(\.id));for x in payload.exercises where !exerciseExisting.contains(x.id){context.insert(ExerciseModel(id:x.id,name:x.name,muscle:x.muscle,equipment:x.equipment,metricMode:x.metricMode,isBuiltin:x.isBuiltin,isArchived:x.isArchived,seedKey:x.seedKey,note:x.note,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let strengthExisting=Set(try context.fetch(FetchDescriptor<StrengthSetModel>()).map(\.id));for x in payload.strengthSets where acceptedWorkoutIDs.contains(x.workoutId) && !strengthExisting.contains(x.id){context.insert(StrengthSetModel(id:x.id,workoutId:x.workoutId,exerciseId:x.exerciseId,exerciseNameSnapshot:x.exerciseNameSnapshot,metricModeSnapshot:x.metricModeSnapshot,position:x.position,kind:x.kind,weightKg:x.weightKg,reps:x.reps,durationSec:x.durationSec,distanceM:x.distanceM,completed:x.completed,rpe:x.rpe,restSec:x.restSec,note:x.note,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let cardioExisting=Set(try context.fetch(FetchDescriptor<CardioDetailModel>()).map(\.id));for x in payload.cardioDetails where acceptedWorkoutIDs.contains(x.workoutId) && !cardioExisting.contains(x.id){context.insert(CardioDetailModel(id:x.id,workoutId:x.workoutId,subtype:x.subtype,customName:x.customName,locationType:x.locationType,distanceM:x.distanceM,count:x.count,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let bodyExisting=Set(try context.fetch(FetchDescriptor<BodyMetricModel>()).map(\.id));for x in payload.bodyMetrics where !bodyExisting.contains(x.id){context.insert(BodyMetricModel(id:x.id,measuredAt:x.measuredAt,zoneID:x.zoneID,kind:x.kind,value:x.value,note:x.note,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let goalExisting=Set(try context.fetch(FetchDescriptor<GoalModel>()).map(\.id));for x in payload.goals where !goalExisting.contains(x.id){context.insert(GoalModel(id:x.id,metric:x.metric,sportType:x.sportType,period:x.period,targetValue:x.targetValue,startDay:x.startDay,endDay:x.endDay,enabled:x.enabled,note:x.note,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let packExisting=Set(try context.fetch(FetchDescriptor<CoursePackModel>()).map(\.id));for x in payload.coursePacks where !packExisting.contains(x.id){context.insert(CoursePackModel(id:x.id,name:x.name,purchasedCount:x.purchasedCount,bonusCount:x.bonusCount,priorUsed:x.priorUsed,purchasedAt:x.purchasedAt,lessonDurationSec:x.lessonDurationSec,priceFen:x.priceFen,archived:x.archived,note:x.note,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let lessonExisting=Set(try context.fetch(FetchDescriptor<CourseLessonModel>()).map(\.id));for x in payload.courseLessons where !lessonExisting.contains(x.id) && (acceptedWorkoutIDs.contains(x.workoutId) || mode == .replaceAll){context.insert(CourseLessonModel(id:x.id,packId:x.packId,workoutId:x.workoutId,lessonNo:x.lessonNo,note:x.note,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let templateExisting=Set(try context.fetch(FetchDescriptor<TemplateModel>()).map(\.id));let templateEncoder=JSONEncoder();for x in payload.templates where !templateExisting.contains(x.id){context.insert(TemplateModel(id:x.id,name:x.name,type:x.type,payloadJSON:try templateEncoder.encode(x.payload),archived:x.archived,note:x.note,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let planExisting=Set(try context.fetch(FetchDescriptor<PlanModel>()).map(\.id));for x in payload.plans where !planExisting.contains(x.id){context.insert(PlanModel(id:x.id,title:x.title,type:x.type,templateId:x.templateId,startDay:x.startDay,endDay:x.endDay,zoneID:x.zoneID,localHour:x.localHour,localMinute:x.localMinute,weekdays:x.weekdays,reminderEnabled:x.reminderEnabled,leadMinutes:x.leadMinutes,archived:x.archived,note:x.note,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            let occurrenceExisting=Set(try context.fetch(FetchDescriptor<PlanOccurrenceModel>()).map(\.id));for x in payload.planOccurrences where !occurrenceExisting.contains(x.id) && (x.workoutId == nil || acceptedWorkoutIDs.contains(x.workoutId!) || mode == .replaceAll){context.insert(PlanOccurrenceModel(id:x.id,planId:x.planId,localDay:x.localDay,state:x.state,workoutId:x.workoutId,createdAt:x.createdAt,updatedAt:x.updatedAt))}
+            if importSettings{for old in try context.fetch(FetchDescriptor<SettingsModel>()){context.delete(old)};let x=payload.settings;context.insert(SettingsModel(id:x.id,appearance:x.appearance,defaultPoolLengthM:x.defaultPoolLengthM,defaultRestSec:x.defaultRestSec,autoRestEnabled:x.autoRestEnabled,backupReminderDays:x.backupReminderDays,lastExportAt:x.lastExportAt,schemaVersion:x.schemaVersion))}
+            try context.save()
+        } catch {context.rollback();throw error}
+    }
+
     @MainActor private static func snapshot(container:ModelContainer)throws->BackupPayload {
         let c=ModelContext(container)
         let templates=try c.fetch(FetchDescriptor<TemplateModel>()).map{model->BackupPayload.Template in
@@ -115,6 +165,21 @@ enum BackupService {
         guard p.counts.values.allSatisfy({$0 <= 100_000}),p.workouts.count <= 10_000 else{throw AppError.corruptBackup("记录数量超过限制")}
         let workouts=Set(p.workouts.map(\.id)),exercises=Set(p.exercises.map(\.id)),packs=Set(p.coursePacks.map(\.id)),plans=Set(p.plans.map(\.id))
         guard p.swimDetails.allSatisfy({workouts.contains($0.workoutId)}),p.swimSets.allSatisfy({workouts.contains($0.workoutId)}),p.strengthSets.allSatisfy({workouts.contains($0.workoutId)&&exercises.contains($0.exerciseId)}),p.cardioDetails.allSatisfy({workouts.contains($0.workoutId)}),p.courseLessons.allSatisfy({packs.contains($0.packId)&&workouts.contains($0.workoutId)}),p.planOccurrences.allSatisfy({plans.contains($0.planId)&&($0.workoutId == nil || workouts.contains($0.workoutId!))}) else{throw AppError.corruptBackup("存在无效引用")}
+    }
+
+    @MainActor private static func writeRecoverySnapshot(container:ModelContainer)throws {
+        let temporary=try export(container:container)
+        defer{try? FileManager.default.removeItem(at:temporary)}
+        guard let support=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask).first else{throw AppError.corruptBackup("无法定位恢复目录")}
+        let directory=support.appendingPathComponent("Recovery",isDirectory:true);try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
+        let target=directory.appendingPathComponent(temporary.lastPathComponent);try FileManager.default.copyItem(at:temporary,to:target)
+        func modified(_ url:URL)->Date{(try? url.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate) ?? .distantPast}
+        let files=try FileManager.default.contentsOfDirectory(at:directory,includingPropertiesForKeys:[.contentModificationDateKey]).sorted{modified($0) > modified($1)}
+        for old in files.dropFirst(3){try? FileManager.default.removeItem(at:old)}
+    }
+
+    private static func deleteAllBackupEntities(_ context:ModelContext)throws {
+        for x in try context.fetch(FetchDescriptor<CourseLessonModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<PlanOccurrenceModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<SwimSetModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<SwimDetailModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<StrengthSetModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<CardioDetailModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<WorkoutModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<BodyMetricModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<GoalModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<CoursePackModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<TemplateModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<PlanModel>()){context.delete(x)};for x in try context.fetch(FetchDescriptor<ExerciseModel>()){context.delete(x)}
     }
 
     private static func sha256(_ data:Data)->String{SHA256.hash(data:data).map{String(format:"%02x",$0)}.joined()}
