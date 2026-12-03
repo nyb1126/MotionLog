@@ -66,6 +66,7 @@
 - 新增级联删除测试：删除已关联课程和计划 occurrence 的详细游泳训练后，校验 workout、swim detail、swim set、course lesson、plan occurrence 全部移除，同时课程包和计划主数据保留。
 - 当前 Windows 静态检查待执行；两项新增 XCTest 待 GitHub Actions macOS runner 编译运行，验证通过后将 M1 标记 PASS。
 - M1 首轮云端验证：commit `11633e8`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47008227441`；工程编译成功，磁盘 store 重开测试 PASS；14 个 Unit/Repository 测试中仅级联测试因 fixture 把结束时间设在固定时钟未来而被真实业务校验拒绝，UI 测试未影响结论。已修正 fixture 为 `now - 30 分钟` 至 `now`，不放宽业务校验，待复验。
+- M1 第二轮云端验证：commit `c396ce5`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47008762592`；编译和 XCUITest PASS，级联测试推进到计划关联校验；因 fixture 固定在 00:00，开始时间减 30 分钟后归属前一天而与计划日期不一致。已把该测试时钟移到当天 01:00，使训练区间与计划归属日一致，待复验。
 
 ## 2026-12-02 M1–M4 首轮实现
 

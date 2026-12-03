@@ -123,7 +123,7 @@ final class RepositoryTests: XCTestCase {
 
     func testDeletingWorkoutCascadesDetailsCourseAndPlanOccurrence() throws {
         let container = try makeContainer()
-        let now = Date(timeIntervalSince1970: 1_796_256_000)
+        let now = Date(timeIntervalSince1970: 1_796_259_600)
         let repository = WorkoutRepository(container: container, clock: FixedClock(date: now))
         let support = SupportingRepository(container: container, clock: FixedClock(date: now))
         try repository.prepareStore()
