@@ -103,7 +103,7 @@ enum BackupService {
         return BackupImportPreview(newRecords:added,identicalRecords:same,conflictingRecords:conflict,incomingWorkouts:payload.workouts.count,settingsDiffer:payload.settings != local.settings)
     }
 
-    @MainActor static func restore(container:ModelContainer,payload:BackupPayload,mode:BackupImportMode=.mergeKeepLocal,importSettings:Bool=false)throws {
+    @MainActor static func restore(container: ModelContainer, payload: BackupPayload, mode: BackupImportMode = .mergeKeepLocal, importSettings: Bool = false) throws {
         try validate(payload)
         let context=ModelContext(container);context.autosaveEnabled=false
         guard try context.fetch(FetchDescriptor<ActiveTimerModel>()).isEmpty else{throw AppError.validation([.init(field:"activeTimer",code:"busy",message:"请先完成或保存正在进行的训练")])}

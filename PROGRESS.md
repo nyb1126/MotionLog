@@ -120,3 +120,4 @@
 - 第三轮云端验证：commit `b276683`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47048614929` SUCCESS；明文与加密备份并行生成不再冲突，23 个 Unit/Repository XCTest 与 1 个 XCUITest 全部 PASS。
 - T403–T404 开始实现：新增导入预览（新增/相同/冲突/设置差异）、默认保留本地的幂等合并、覆盖恢复、活动计时阻断、内置动作 seedKey/UUID 防冲突、一次 SwiftData 提交与失败 rollback；提交前在 Application Support/Recovery 生成完整恢复快照并仅保留最近 3 个。
 - 新增“新容器恢复后专项数据一致、重复导入无增量、损坏文件不修改已恢复数据”测试；Windows 静态检查 PASS，待下一次云端验证。
+- T403–T404 首轮云端验证：commit `7eedc16`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47049427559` 在 Swift 模块解析阶段失败；日志定位为 Swift 6 对默认参数 `=` 两侧空白的一致性要求，已修正函数签名格式，业务逻辑未变，待复验。
