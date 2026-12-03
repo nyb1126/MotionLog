@@ -256,14 +256,29 @@ final class SupportingRepository {
     func bodyMetrics(kind:BodyMetricKind?=nil)throws->[BodyMetricDTO] {
         try context.fetch(FetchDescriptor<BodyMetricModel>(sortBy:[SortDescriptor(\.measuredAt,order:.reverse)])).compactMap{model in
             guard let value=BodyMetricKind(rawValue:model.kind), kind == nil || value == kind else{return nil}
-            return BodyMetricDTO(id:model.id,measuredAt:model.measuredAt,kind:value,value:model.value,note:model.note)
+            return BodyMetricDTO(id:model.id,measuredAt:model.measuredAt,zoneID:model.zoneID,kind:value,value:model.value,note:model.note)
         }
+    }
+    func bodyTrend(kind:BodyMetricKind?=nil)throws->[BodyMetricDTO] {
+        var latest:[String:BodyMetricDTO]=[:]
+        for item in try bodyMetrics(kind:kind) {
+            let key="\(item.kind.rawValue)|\(AnalyticsDateRange.dayKey(for:item.measuredAt,zoneID:item.zoneID))"
+            if let current=latest[key],current.measuredAt > item.measuredAt || (current.measuredAt == item.measuredAt && current.id.uuidString < item.id.uuidString){continue}
+            latest[key]=item
+        }
+        return latest.values.sorted{$0.measuredAt == $1.measuredAt ? $0.id.uuidString < $1.id.uuidString:$0.measuredAt < $1.measuredAt}
     }
     func saveBodyMetric(id:UUID=UUID(),kind:BodyMetricKind,value:Double,measuredAt:Date,note:String)throws {
         let valid:Bool = switch kind {case .weight:value >= 1 && value <= 500;case .bodyFat:value >= 0 && value <= 100;case .chest,.waist,.hip:value >= 1 && value <= 300}
         guard value.isFinite && valid else{throw AppError.validation([.init(field:"value",code:"range",message:"测量值超出允许范围")])}
-        let now=clock.now();let model=BodyMetricModel(id:id,measuredAt:measuredAt,zoneID:TimeZone.current.identifier,kind:kind.rawValue,value:value,note:note.trimmingCharacters(in:.whitespacesAndNewlines),createdAt:now,updatedAt:now)
-        try commit{context.insert(model)}
+        let now=clock.now();let cleanNote=note.trimmingCharacters(in:.whitespacesAndNewlines)
+        try commit{
+            if let model=try context.fetch(FetchDescriptor<BodyMetricModel>(predicate:#Predicate{$0.id == id})).first {
+                model.measuredAt=measuredAt;model.zoneID=TimeZone.current.identifier;model.kind=kind.rawValue;model.value=value;model.note=cleanNote;model.updatedAt=now
+            } else {
+                context.insert(BodyMetricModel(id:id,measuredAt:measuredAt,zoneID:TimeZone.current.identifier,kind:kind.rawValue,value:value,note:cleanNote,createdAt:now,updatedAt:now))
+            }
+        }
     }
     func deleteBodyMetric(_ id:UUID)throws{try commit{for item in try context.fetch(FetchDescriptor<BodyMetricModel>(predicate:#Predicate{$0.id == id})){context.delete(item)}}}
 

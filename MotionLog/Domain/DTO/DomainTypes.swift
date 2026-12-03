@@ -164,7 +164,7 @@ struct StrengthPerformanceDTO: Hashable, Sendable {
 }
 
 struct BodyMetricDTO: Identifiable, Hashable, Sendable {
-    let id:UUID; let measuredAt:Date; let kind:BodyMetricKind; let value:Double; let note:String
+    let id:UUID; let measuredAt:Date; let zoneID:String; let kind:BodyMetricKind; let value:Double; let note:String
 }
 
 struct GoalDTO:Identifiable,Hashable,Sendable {

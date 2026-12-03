@@ -22,6 +22,29 @@ struct CardioMetrics: Equatable, Sendable {
 }
 
 enum MetricCalculator {
+    static func goalProgress(goal: GoalDTO, drafts: [WorkoutDraft], now: Date = Date(), calendar: Calendar = Calendar(identifier: .iso8601)) -> Double {
+        var localCalendar=calendar
+        let currentZone=localCalendar.timeZone
+        let component:Calendar.Component=goal.period == .week ? .weekOfYear:.month
+        guard let interval=localCalendar.dateInterval(of:component,for:now) else{return 0}
+        let periodStart=AnalyticsDateRange.dayKey(for:interval.start,zoneID:currentZone.identifier)
+        let inclusiveEnd=interval.end.addingTimeInterval(-1)
+        let periodEnd=AnalyticsDateRange.dayKey(for:inclusiveEnd,zoneID:currentZone.identifier)
+        let startDay=max(periodStart,goal.startDay)
+        let endDay=min(periodEnd,goal.endDay ?? periodEnd)
+        guard startDay <= endDay else{return 0}
+        let matched=drafts.filter{
+            guard $0.status == .completed,(goal.sportType == nil || $0.type == goal.sportType) else{return false}
+            let day=AnalyticsDateRange.dayKey(for:$0.startAt,zoneID:$0.zoneID)
+            return startDay <= day && day <= endDay
+        }
+        switch goal.metric {
+        case .sessions:return Double(matched.count)
+        case .duration:return Double(matched.reduce(0){$0+$1.durationSec})
+        case .swimDistance:return matched.filter{$0.type == .swim}.reduce(0){$0+swim(draft:$1).distanceM}
+        }
+    }
+
     static func swim(draft: WorkoutDraft) -> SwimMetrics {
         guard draft.type == .swim else { return SwimMetrics() }
         if draft.swimMode == .quick {

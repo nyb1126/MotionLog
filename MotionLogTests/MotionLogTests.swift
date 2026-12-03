@@ -130,6 +130,25 @@ final class MotionLogTests: XCTestCase {
         XCTAssertNil(report.durationChangePercent)
     }
 
+    func testGoalProgressUsesCycleEffectiveDatesSportAndSavedZone() {
+        var calendar=Calendar(identifier:.iso8601)
+        calendar.timeZone=TimeZone(identifier:"Asia/Shanghai")!
+        let now=ISO8601DateFormatter().date(from:"2026-12-03T04:00:00Z")!
+        let goal=GoalDTO(id:UUID(),metric:.sessions,sportType:.swim,period:.week,targetValue:1,startDay:"2026-12-02",endDay:"2026-12-03",enabled:true,note:"")
+        func completed(_ type:SportType,_ instant:String)->WorkoutDraft {
+            var draft=WorkoutDraft(type:type);draft.status = .completed;draft.startAt=ISO8601DateFormatter().date(from:instant)!;draft.zoneID="Asia/Shanghai";draft.durationSec=1800
+            if type == .swim{draft.swimMode = .quick;draft.quickDistanceM=100}
+            return draft
+        }
+        let drafts=[
+            completed(.swim,"2026-12-01T08:00:00Z"),
+            completed(.swim,"2026-12-01T16:30:00Z"),
+            completed(.swim,"2026-12-02T08:00:00Z"),
+            completed(.strength,"2026-12-02T09:00:00Z")
+        ]
+        XCTAssertEqual(MetricCalculator.goalProgress(goal:goal,drafts:drafts,now:now,calendar:calendar),2)
+    }
+
     private func fixtureDrafts() -> [WorkoutDraft] {
         let formatter = ISO8601DateFormatter()
         var swim = WorkoutDraft(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, type: .swim)

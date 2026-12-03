@@ -47,6 +47,22 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(try support.coursePacks().first?.remaining,2)
     }
 
+    func testCourseRejectsDuplicateLessonAndExhaustedPack() throws {
+        let container=try makeContainer();let now=Date(timeIntervalSince1970:1_796_299_200)
+        let workouts=WorkoutRepository(container:container,clock:FixedClock(date:now));let support=SupportingRepository(container:container,clock:FixedClock(date:now));try workouts.prepareStore()
+        try support.saveCoursePack(name:"单节包",purchased:1,bonus:1,priorUsed:0,purchasedAt:now,priceFen:nil,note:"")
+        let pack=try XCTUnwrap(support.coursePacks().first)
+        var first=completedDraft(type:.swim,now:now);first.swimMode = .quick;first.quickDistanceM=100
+        var second=completedDraft(type:.swim,now:now);second.swimMode = .quick;second.quickDistanceM=100
+        var third=completedDraft(type:.swim,now:now);third.swimMode = .quick;third.quickDistanceM=100
+        for draft in [first,second,third]{_=try workouts.save(draft)}
+        try support.linkCourse(packId:pack.id,workoutId:first.id,lessonNo:1,note:"")
+        XCTAssertThrowsError(try support.linkCourse(packId:pack.id,workoutId:second.id,lessonNo:1,note:""))
+        try support.linkCourse(packId:pack.id,workoutId:second.id,lessonNo:nil,note:"")
+        XCTAssertEqual(try support.courseLesson(workoutId:second.id)?.lessonNo,2)
+        XCTAssertThrowsError(try support.linkCourse(packId:pack.id,workoutId:third.id,lessonNo:nil,note:""))
+    }
+
     func testWeeklyPlanExpandsMondayWednesdayAndSkipIsSingleOccurrence() throws {
         let container = try makeContainer()
         let start=ISO8601DateFormatter().date(from:"2026-11-30T02:00:00Z")!
@@ -56,6 +72,37 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(occurrences.map(\.localDay),["2026-11-30","2026-12-02"])
         let first=try XCTUnwrap(occurrences.first);try support.markPlanSkipped(planId:first.planId,localDay:first.localDay)
         XCTAssertEqual(try support.pendingPlanOccurrences(from:start,days:7).map(\.localDay),["2026-12-02"])
+    }
+
+    func testPlanEndDayIsInclusiveAndCompletionRejectsMismatchesAndDuplicates() throws {
+        let container=try makeContainer();let now=ISO8601DateFormatter().date(from:"2026-12-02T02:00:00Z")!
+        let workouts=WorkoutRepository(container:container,clock:FixedClock(date:now));let support=SupportingRepository(container:container,clock:FixedClock(date:now));try workouts.prepareStore()
+        try support.savePlan(title:"限期计划",type:.cardio,startDay:"2026-11-30",endDay:"2026-12-02",hour:10,minute:0,weekdays:[1,3,5],reminderEnabled:false,leadMinutes:0,note:"")
+        let plan=try XCTUnwrap(support.plans().first)
+        XCTAssertEqual(try support.pendingPlanOccurrences(from:ISO8601DateFormatter().date(from:"2026-11-30T02:00:00Z")!,days:7).map(\.localDay),["2026-11-30","2026-12-02"])
+        var valid=completedDraft(type:.cardio,now:now);valid.zoneID="UTC";valid.cardioSubtype = .run;valid.cardioDistanceM=5000
+        var wrongType=completedDraft(type:.swim,now:now);wrongType.zoneID="UTC";wrongType.swimMode = .quick;wrongType.quickDistanceM=100
+        _=try workouts.save(valid);_=try workouts.save(wrongType)
+        XCTAssertThrowsError(try support.completePlan(planId:plan.id,localDay:"2026-12-02",workoutId:wrongType.id))
+        XCTAssertThrowsError(try support.completePlan(planId:plan.id,localDay:"2026-12-01",workoutId:valid.id))
+        try support.completePlan(planId:plan.id,localDay:"2026-12-02",workoutId:valid.id)
+        XCTAssertThrowsError(try support.completePlan(planId:plan.id,localDay:"2026-12-02",workoutId:valid.id))
+    }
+
+    func testBodyMetricUpdateKeepsHistoryAndTrendUsesLatestSameDay() throws {
+        let container=try makeContainer();let now=Date(timeIntervalSince1970:1_796_299_200);let support=SupportingRepository(container:container,clock:FixedClock(date:now))
+        let firstID=UUID();let morning=ISO8601DateFormatter().date(from:"2026-12-03T10:00:00Z")!;let evening=ISO8601DateFormatter().date(from:"2026-12-03T13:00:00Z")!
+        try support.saveBodyMetric(id:firstID,kind:.weight,value:70,measuredAt:morning,note:"晨起")
+        try support.saveBodyMetric(kind:.weight,value:69.5,measuredAt:evening,note:"晚间")
+        try support.saveBodyMetric(id:firstID,kind:.weight,value:70.2,measuredAt:morning,note:"修正")
+        let history=try support.bodyMetrics(kind:.weight)
+        XCTAssertEqual(history.count,2)
+        XCTAssertEqual(history.first{$0.id == firstID}?.value,70.2)
+        let trend=try support.bodyTrend(kind:.weight)
+        XCTAssertEqual(trend.count,1)
+        XCTAssertEqual(trend.first?.value,69.5)
+        try support.deleteBodyMetric(history.first{$0.id != firstID}!.id)
+        XCTAssertEqual(try support.bodyTrend(kind:.weight).first?.value,70.2)
     }
 
     func testTemplateCreatesIndependentDraftsAndClearsCompletion() throws {

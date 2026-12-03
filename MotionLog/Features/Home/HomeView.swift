@@ -6,6 +6,7 @@ struct HomeView: View {
     @State private var editorDraft: WorkoutDraft?
     @State private var errorMessage: String?
     @State private var goals: [GoalDTO] = []
+    @State private var goalDrafts: [WorkoutDraft] = []
 
     private var weekWorkouts: [WorkoutSummary] {
         let calendar = Calendar(identifier: .iso8601)
@@ -35,15 +36,15 @@ struct HomeView: View {
                 if !activeGoals.isEmpty {
                     Text("目标进度").font(.title2.bold())
                     ForEach(activeGoals) { goal in
-                        let progress = goalProgress(goal)
+                        let progress = MetricCalculator.goalProgress(goal: goal, drafts: goalDrafts)
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Text(goalTitle(goal)).font(.headline)
                                 Spacer()
-                                Text("\(progress.current.formatted()) / \(goal.targetValue.formatted()) \(goalUnit(goal))")
+                                Text("\(progress.formatted()) / \(goal.targetValue.formatted()) \(goalUnit(goal))")
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
-                            ProgressView(value: min(progress.current, goal.targetValue), total: max(goal.targetValue, 1))
+                            ProgressView(value: min(progress, goal.targetValue), total: max(goal.targetValue, 1))
                                 .tint(MotionTheme.brand)
                         }
                         .padding(12)
@@ -95,24 +96,11 @@ struct HomeView: View {
         return goals.filter { $0.enabled && $0.startDay <= today && ($0.endDay == nil || today <= $0.endDay!) }
     }
 
-    private func goalProgress(_ goal: GoalDTO) -> (current: Double, workouts: [WorkoutSummary]) {
-        let calendar = Calendar(identifier: .iso8601)
-        let component: Calendar.Component = goal.period == .week ? .weekOfYear : .month
-        let interval = calendar.dateInterval(of: component, for: Date())
-        let matched = environment.completedWorkouts.filter {
-            interval?.contains($0.startAt) == true && (goal.sportType == nil || $0.type == goal.sportType)
-        }
-        let current: Double
-        switch goal.metric {
-        case .sessions: current = Double(matched.count)
-        case .duration: current = Double(matched.reduce(0) { $0 + $1.durationSec })
-        case .swimDistance: current = matched.filter { $0.type == .swim }.reduce(0) { $0 + ($1.distanceM ?? 0) }
-        }
-        return (current, matched)
-    }
-
     private func loadGoals() {
-        do { goals = try environment.supportingRepository.goals() }
+        do {
+            goals = try environment.supportingRepository.goals()
+            goalDrafts = try environment.repository.exportDrafts()
+        }
         catch { errorMessage = error.localizedDescription }
     }
 

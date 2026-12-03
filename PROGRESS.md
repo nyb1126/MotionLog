@@ -7,7 +7,7 @@
 | M0 | PASS | T001–T003 工程、共享 Scheme、资源、真实空态导航和签名配置已创建；Windows 静态检查 PASS，Xcode 编译/签名 BLOCKED。 |
 | M1 | PASS | SchemaV1、DTO、统一校验/计算、Repository、31 个动作 seed、辅助数据 CRUD 已实现；磁盘重开、seed 幂等、同 UUID 更新和级联删除均由云端 XCTest 验证通过。 |
 | M2 | PASS | 三类录入及明细、历史查询/日期筛选/详情/编辑/复制/删除、草稿恢复、动作搜索/上次成绩和单活动计时状态机均已实现；CRUD、计时冷启动恢复及 UI 回归已云端 PASS。 |
-| M3 | IN PROGRESS | 周/月/年真实统计、身体记录、目标、计划、课程包、动作库、训练模板与偏好设置已实现；课程关联、计划 occurrence 和本地通知对账已落地，个人纪录与完整统计仍未完成。 |
+| M3 | IN PROGRESS | 完整区间统计、上期比较、个人纪录、身体记录、目标、计划、课程关联、模板及通知对账已实现；继续补齐边界测试并逐批云端验证。 |
 | M4 | IN PROGRESS | ZIPFoundation 0.9.21 已精确锁定；四类 CSV+ZIP 系统分享已实现；完整备份 DTO、导入事务与加密尚未实现。 |
 | M5 | TODO | 未实施 |
 | M6 | TODO | Mac/账号/设备签名待确认 |
@@ -99,4 +99,11 @@
 - 报告包含次数、总时长、分运动/有氧子类型距离、游泳有效配对配速与最长无辅助距离、跑走加权配速、骑行加权速度、力量工作量、按动作 ID 聚合的最大重量/次数/时长/距离纪录及每日趋势。
 - 统计页改为消费统一报告，增加自定义日期、上期比较（上期为 0 显示无可比基准）、距离与效率文本摘要、个人纪录和可访问性图表摘要；缺失样本显示 `—`。
 - 新增 fixture 合同测试，使用 `backup_v1.motionlog` 的三条虚构训练复现 `expected.json`：3 次、7800 秒、游泳 250m/1200 秒/8:00、最长 25m、力量 1500kg/最大 50kg、跑步 5000m/6:00；同时验证周一边界、保存时区归属、上期 0 和删除后重算。
-- Windows Tree-sitter/PBX 静态检查 PASS；Xcode 编译与 XCTest 待本阶段 GitHub Actions 验证。
+- commit `1edf3bbe258671b0cce0d08c3d37e480cf522c18`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47045468031`：GitHub-hosted macOS/Xcode 作业 SUCCESS，统计与个人纪录源码编译、Unit/Repository XCTest、iOS 模拟器 XCUITest 全部通过。
+
+## 2026-12-03 M3 T303–T305 边界闭环
+
+- 身体记录增加真实修改闭环；同 UUID 更新不重复新增，趋势按记录保存时区的本地日聚合，同日只取最后测量时间且历史保留全部条目，删除后从历史重算。
+- 首页目标改用纯函数从完整训练草稿重算，严格取当前周/月与目标有效起止日的交集，按训练保存 `zoneID` 归属日并执行运动类型筛选；进度数值允许超过 100%。
+- 新增课程重复课号、自动最小可用课号及容量耗尽测试；新增计划结束日包含、类型/日期不匹配和重复关联拒绝测试；新增身体修改/同日趋势/删除重算及目标有效期/时区测试。
+- 修复 Windows PowerShell 5 对无 BOM UTF-8 验证脚本的解析问题，脚本文案及正则改为 ASCII/Unicode 转义；Tree-sitter Swift 解析、PBX 工程解析和 `git diff --check` PASS。以上新增源码待下一次 GitHub Actions macOS/Xcode 验证。
