@@ -5,7 +5,7 @@
 | 阶段 | 状态 | 证据/阻塞 |
 |---|---|---|
 | M0 | PASS | T001–T003 工程、共享 Scheme、资源、真实空态导航和签名配置已创建；Windows 静态检查 PASS，Xcode 编译/签名 BLOCKED。 |
-| M1 | IN PROGRESS | SchemaV1、DTO、统一校验/计算、Repository、31 个动作 seed、辅助数据 CRUD 和首批 XCTest 已实现；XCTest NOT RUN。 |
+| M1 | IN PROGRESS | SchemaV1、DTO、统一校验/计算、Repository、31 个动作 seed、辅助数据 CRUD 已实现；12 个既有 Unit/Repository XCTest 已云端 PASS，新增磁盘重开与级联删除测试待云端验证。 |
 | M2 | IN PROGRESS | 三类录入、历史查询/详情/编辑/复制/删除、草稿恢复、单活动计时状态机已实现；Xcode/UI 测试 NOT RUN。 |
 | M3 | IN PROGRESS | 周/月/年真实统计、身体记录、目标、计划、课程包、动作库、训练模板与偏好设置已实现；课程关联、计划 occurrence 和本地通知对账已落地，个人纪录与完整统计仍未完成。 |
 | M4 | IN PROGRESS | ZIPFoundation 0.9.21 已精确锁定；四类 CSV+ZIP 系统分享已实现；完整备份 DTO、导入事务与加密尚未实现。 |
@@ -59,6 +59,12 @@
 - 第七次验证：commit `43a631eed68b86543e37bc842cfcfca52d1a11a2`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47006401172`；Xcode 编译成功，12 个 Unit/Repository XCTest 全部 PASS；唯一 XCUITest 因表单底部按钮尚未进入惰性加载的可访问性树，在第 15 行断言失败。日志同时发现 SwiftData 对数组属性产生 CoreData materialization 警告。
 - 第七次修复：为真实保存按钮增加稳定 accessibility identifier，并在 UI 测试中滚动到按钮后断言；将 SwiftData 中器材与星期数组改为标量字符串持久化加类型安全计算属性，消除 CoreData 对 `Array` 变换类型的警告。待下一 commit 云端复验。
 - 第八次验证（首次全绿）：commit `0cc140208e3c98cca39250873efd01e54cd941ca`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47007183054`；GitHub-hosted `macos-15` / Xcode 16.4 作业耗时 2 分 58 秒，`build-for-testing`、Unit/Repository XCTest 与 XCUITest 全部 SUCCESS，生成 Artifact `ios-ci-8`。这是项目首次真实云端编译及测试全绿；后续阶段继续按 commit 云端验证。
+
+## 2026-12-03 M1 T101–T104 退出条件补测
+
+- 新增真实磁盘 store 测试：写入完整游泳记录与计划，释放第一个 `ModelContainer` 后用同一 store URL 重开，校验记录、器材数组、星期数组与 31 个 seed 均保持完整。
+- 新增级联删除测试：删除已关联课程和计划 occurrence 的详细游泳训练后，校验 workout、swim detail、swim set、course lesson、plan occurrence 全部移除，同时课程包和计划主数据保留。
+- 当前 Windows 静态检查待执行；两项新增 XCTest 待 GitHub Actions macOS runner 编译运行，验证通过后将 M1 标记 PASS。
 
 ## 2026-12-02 M1–M4 首轮实现
 

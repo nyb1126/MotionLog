@@ -82,13 +82,87 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(first.strengthSets.first?.weightKg, 30)
     }
 
-    private func makeContainer() throws -> ModelContainer {
+    func testDiskStoreReopensWithWorkoutAndScalarCollectionsIntact() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MotionLogRepositoryTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appendingPathComponent("MotionLog.store")
+        let now = Date(timeIntervalSince1970: 1_796_256_000)
+        let workoutID = UUID()
+
+        do {
+            let container = try makeContainer(storeURL: storeURL)
+            let repository = WorkoutRepository(container: container, clock: FixedClock(date: now))
+            let support = SupportingRepository(container: container, clock: FixedClock(date: now))
+            try repository.prepareStore()
+            var draft = WorkoutDraft(id: workoutID, type: .swim)
+            draft.status = .completed
+            draft.startAt = now.addingTimeInterval(-1800)
+            draft.endAt = now
+            draft.durationSec = 1800
+            draft.swimMode = .quick
+            draft.stroke = .freestyle
+            draft.quickDistanceM = 800
+            draft.quickEquipment = [.board, .fins]
+            _ = try repository.save(draft)
+            try support.savePlan(title: "重开测试", type: .swim, startDay: "2026-12-03", endDay: nil, hour: 8, minute: 30, weekdays: [1, 3, 5], reminderEnabled: false, leadMinutes: 10, note: "")
+        }
+
+        do {
+            let container = try makeContainer(storeURL: storeURL)
+            let repository = WorkoutRepository(container: container, clock: FixedClock(date: now))
+            let support = SupportingRepository(container: container, clock: FixedClock(date: now))
+            let restored = try XCTUnwrap(repository.fetchDraft(id: workoutID))
+            XCTAssertEqual(restored.quickDistanceM, 800)
+            XCTAssertEqual(restored.quickEquipment, [.board, .fins])
+            XCTAssertEqual(try support.plans().first?.weekdays, [1, 3, 5])
+            XCTAssertEqual(try repository.exercises().count, 31)
+        }
+    }
+
+    func testDeletingWorkoutCascadesDetailsCourseAndPlanOccurrence() throws {
+        let container = try makeContainer()
+        let now = Date(timeIntervalSince1970: 1_796_256_000)
+        let repository = WorkoutRepository(container: container, clock: FixedClock(date: now))
+        let support = SupportingRepository(container: container, clock: FixedClock(date: now))
+        try repository.prepareStore()
+        try support.saveCoursePack(name: "级联测试课程", purchased: 3, bonus: 0, priorUsed: 0, purchasedAt: now, priceFen: nil, note: "")
+        try support.savePlan(title: "级联测试计划", type: .swim, startDay: "2026-12-03", endDay: nil, hour: 8, minute: 0, weekdays: [], reminderEnabled: false, leadMinutes: 0, note: "")
+
+        var draft = WorkoutDraft(type: .swim)
+        draft.status = .completed
+        draft.startAt = now
+        draft.endAt = now.addingTimeInterval(1800)
+        draft.durationSec = 1800
+        draft.swimMode = .sets
+        draft.swimSets = [SwimSetDraft(stroke: .freestyle, drill: .full, equipment: [], plannedRepeats: 4, completedRepeats: 4, repDistanceM: 50)]
+        _ = try repository.save(draft)
+        let pack = try XCTUnwrap(support.coursePacks().first)
+        let plan = try XCTUnwrap(support.plans().first)
+        try support.linkCourse(packId: pack.id, workoutId: draft.id, lessonNo: nil, note: "")
+        try support.completePlan(planId: plan.id, localDay: "2026-12-03", workoutId: draft.id)
+
+        try repository.delete(id: draft.id)
+
+        let context = ModelContext(container)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<WorkoutModel>()).count, 0)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<SwimDetailModel>()).count, 0)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<SwimSetModel>()).count, 0)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<CourseLessonModel>()).count, 0)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<PlanOccurrenceModel>()).count, 0)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<CoursePackModel>()).count, 1)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<PlanModel>()).count, 1)
+    }
+
+    private func makeContainer(storeURL: URL? = nil) throws -> ModelContainer {
         let schema = Schema(versionedSchema: MotionLogSchemaV1.self)
-        let configuration = ModelConfiguration(
-            schema: schema,
-            isStoredInMemoryOnly: true,
-            cloudKitDatabase: .none
-        )
+        let configuration: ModelConfiguration
+        if let storeURL {
+            configuration = ModelConfiguration("MotionLogTests", schema: schema, url: storeURL, cloudKitDatabase: .none)
+        } else {
+            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        }
         return try ModelContainer(
             for: schema,
             migrationPlan: MotionLogMigrationPlan.self,
