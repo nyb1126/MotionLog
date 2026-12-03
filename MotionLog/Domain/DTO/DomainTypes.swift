@@ -155,6 +155,14 @@ struct ExerciseDTO: Identifiable, Hashable, Sendable {
     let isArchived: Bool
 }
 
+struct StrengthPerformanceDTO: Hashable, Sendable {
+    let performedAt: Date
+    let weightKg: Double?
+    let reps: Int?
+    let durationSec: Int?
+    let distanceM: Double?
+}
+
 struct BodyMetricDTO: Identifiable, Hashable, Sendable {
     let id:UUID; let measuredAt:Date; let kind:BodyMetricKind; let value:Double; let note:String
 }

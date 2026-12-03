@@ -7,6 +7,7 @@ struct WorkoutEditorView: View {
     @State private var durationMinutes: Int
     @State private var movingMinutes: Int
     @State private var selectedExerciseID: UUID?
+    @State private var previousPerformance: StrengthPerformanceDTO?
     @State private var errorMessage: String?
     @State private var isSaving = false
     @State private var templateName = ""
@@ -127,9 +128,16 @@ struct WorkoutEditorView: View {
             Picker("动作", selection: $selectedExerciseID) {
                 ForEach(environment.exercises) { exercise in Text("\(exercise.name) · \(exercise.muscle)").tag(Optional(exercise.id)) }
             }
+            if let previousPerformance {
+                LabeledContent("上次成绩", value: performanceText(previousPerformance))
+                Text(previousPerformance.performedAt.formatted(date: .abbreviated, time: .omitted))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             Button { addStrengthSet() } label: { Label("添加一组", systemImage: "plus") }
                 .disabled(selectedExerciseID == nil)
         }
+        .task { loadPreviousPerformance() }
+        .onChange(of: selectedExerciseID) { _, _ in loadPreviousPerformance() }
         Section("训练组") {
             ForEach($draft.strengthSets) { $set in
                 VStack(alignment: .leading, spacing: 8) {
@@ -164,6 +172,21 @@ struct WorkoutEditorView: View {
     private func addStrengthSet() {
         guard let id = selectedExerciseID, let exercise = environment.exercises.first(where: { $0.id == id }) else { return }
         draft.strengthSets.append(StrengthSetDraft(exerciseId: exercise.id, exerciseName: exercise.name, metricMode: exercise.metricMode, restSec: environment.settings.autoRestEnabled ? environment.settings.defaultRestSec : nil))
+    }
+
+    private func loadPreviousPerformance() {
+        guard let selectedExerciseID else { previousPerformance = nil; return }
+        do { previousPerformance = try environment.repository.latestStrengthPerformance(exerciseId: selectedExerciseID, excluding: draft.id) }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    private func performanceText(_ value: StrengthPerformanceDTO) -> String {
+        var parts: [String] = []
+        if let weight = value.weightKg { parts.append("\(weight.formatted()) kg") }
+        if let reps = value.reps { parts.append("\(reps) 次") }
+        if let seconds = value.durationSec { parts.append("\(seconds) 秒") }
+        if let distance = value.distanceM { parts.append("\(distance.formatted()) 米") }
+        return parts.isEmpty ? "已完成" : parts.joined(separator: " × ")
     }
 
     private func save(completed: Bool) {

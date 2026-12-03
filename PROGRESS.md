@@ -75,6 +75,7 @@
 - 新增活动计时冷启动恢复测试：启动后重建 `WorkoutRepository`，验证运行时间恢复；暂停后再次重建，验证暂停时长不漂移；完成进入 review 后保留为草稿并清除活动计时器。
 - Windows Tree-sitter/PBX 静态检查 PASS；新增 XCTest 待 GitHub Actions macOS/Xcode 云端运行，通过后继续补齐 M2 交互回归并评估阶段退出条件。
 - M2 首轮云端验证：commit `e10bdeae5a41caaffa4dfbe979b63fda5969c721`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47010127264`；macOS/Xcode 作业 2 分 15 秒 SUCCESS，三类型 CRUD、计时器冷启动恢复以及既有 UI 回归全部 PASS，Artifact `ios-ci-14` 已生成。需求核验发现首页目标进度、历史月历/日期筛选、备注搜索和草稿分区仍缺失，因此 M2 保持 IN PROGRESS 并继续实现。
+- R01/R08 补齐验证：commit `d82dbb6`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47011059255`；首页真实目标进度、历史图形日期筛选、备注搜索及草稿独立分区完成，macOS/Xcode 作业 2 分 18 秒 SUCCESS，Artifact `ios-ci-15` 已生成。继续补齐 R05 动作搜索与上次成绩。
 
 ## 2026-12-02 M1–M4 首轮实现
 

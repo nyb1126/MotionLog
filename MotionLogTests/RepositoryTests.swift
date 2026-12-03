@@ -186,6 +186,9 @@ final class RepositoryTests: XCTestCase {
 
         XCTAssertEqual(try repository.fetchDraft(id: swim.id)?.quickDistanceM, 800)
         XCTAssertEqual(try repository.fetchDraft(id: strength.id)?.strengthSets.first?.weightKg, 45)
+        let previous = try XCTUnwrap(repository.latestStrengthPerformance(exerciseId: exercise.id))
+        XCTAssertEqual(previous.weightKg, 45)
+        XCTAssertEqual(previous.reps, 8)
         XCTAssertEqual(try repository.fetchDraft(id: cardio.id)?.cardioDistanceM, 6_000)
         XCTAssertEqual(try repository.fetch().count, 3)
 

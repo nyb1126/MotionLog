@@ -95,6 +95,19 @@ final class WorkoutRepository {
         }
     }
 
+    func latestStrengthPerformance(exerciseId: UUID, excluding workoutId: UUID? = nil) throws -> StrengthPerformanceDTO? {
+        let workouts = try context.fetch(FetchDescriptor<WorkoutModel>(sortBy: [SortDescriptor(\.startAt, order: .reverse)]))
+            .filter { $0.status == WorkoutStatus.completed.rawValue && $0.type == SportType.strength.rawValue && $0.id != workoutId }
+        for workout in workouts {
+            let id = workout.id
+            if let set = try context.fetch(FetchDescriptor<StrengthSetModel>(predicate: #Predicate { $0.workoutId == id }))
+                .first(where: { $0.exerciseId == exerciseId && $0.completed && $0.kind != StrengthSetKind.warmup.rawValue }) {
+                return StrengthPerformanceDTO(performedAt: workout.startAt, weightKg: set.weightKg, reps: set.reps, durationSec: set.durationSec, distanceM: set.distanceM)
+            }
+        }
+        return nil
+    }
+
     func exportDrafts(completedOnly:Bool=true)throws->[WorkoutDraft]{
         let models=try context.fetch(FetchDescriptor<WorkoutModel>(sortBy:[SortDescriptor(\.startAt)]))
         return try models.filter{!completedOnly || $0.status == WorkoutStatus.completed.rawValue}.compactMap{try fetchDraft(id:$0.id)}
