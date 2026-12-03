@@ -165,6 +165,11 @@ final class WorkoutRepository {
         return try mutateTimer(status:nil) { timer, now in timer.restEndAt=now.addingTimeInterval(TimeInterval(seconds)) }
     }
 
+
+    func endRest() throws -> ActiveSessionSnapshot {
+        try mutateTimer(status:nil) { timer, _ in timer.restEndAt=nil }
+    }
+
     func finishTimer() throws -> WorkoutDraft {
         let snapshot=try pauseTimer()
         let workoutID=snapshot.workoutId; let now=clock.now()

@@ -5,10 +5,27 @@ actor NotificationService {
     private let center: UNUserNotificationCenter
     private let planPrefix = "motionlog.plan."
     private let backupIdentifier = "motionlog.backup.reminder"
+    private let restIdentifier = "motionlog.rest.reminder"
 
     init(center: UNUserNotificationCenter = .current()) {
         self.center = center
     }
+
+    func scheduleRest(endAt:Date,requestAuthorization:Bool) async throws {
+        center.removePendingNotificationRequests(withIdentifiers:[restIdentifier])
+        guard endAt > Date() else{return}
+        var authorization=await center.notificationSettings().authorizationStatus
+        if requestAuthorization,authorization == .notDetermined {
+            _=try await center.requestAuthorization(options:[.alert,.sound])
+            authorization=await center.notificationSettings().authorizationStatus
+        }
+        guard authorization == .authorized || authorization == .provisional || authorization == .ephemeral else{return}
+        let content=UNMutableNotificationContent();content.title="休息结束";content.body="可以开始下一组训练了。";content.sound = .default
+        let trigger=UNTimeIntervalNotificationTrigger(timeInterval:max(1,endAt.timeIntervalSinceNow),repeats:false)
+        try await center.add(UNNotificationRequest(identifier:restIdentifier,content:content,trigger:trigger))
+    }
+
+    func cancelRest() { center.removePendingNotificationRequests(withIdentifiers:[restIdentifier]) }
 
     func reconcile(
         plans: [PlanDTO],

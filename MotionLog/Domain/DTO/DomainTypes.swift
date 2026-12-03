@@ -148,6 +148,11 @@ struct ActiveSessionSnapshot: Identifiable, Sendable {
         guard let runningSince else { return false }
         return date < runningSince
     }
+
+    func restRemaining(at date:Date) -> Int {
+        guard let restEndAt else{return 0}
+        return max(0,Int(restEndAt.timeIntervalSince(date).rounded(.up)))
+    }
 }
 
 struct ExerciseDTO: Identifiable, Hashable, Sendable {
