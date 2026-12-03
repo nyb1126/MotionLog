@@ -143,6 +143,11 @@ struct ActiveSessionSnapshot: Identifiable, Sendable {
         let running = runningSince.map { max(0, date.timeIntervalSince($0)) } ?? 0
         return max(0, Int((accumulatedSec + running).rounded(.down)))
     }
+
+    func hasClockRollback(at date: Date) -> Bool {
+        guard let runningSince else { return false }
+        return date < runningSince
+    }
 }
 
 struct ExerciseDTO: Identifiable, Hashable, Sendable {

@@ -131,6 +131,7 @@ struct ActiveSessionView:View {
     @State private var reviewDraft:WorkoutDraft?
     @State private var errorMessage:String?
     @State private var confirmFinish=false
+    @State private var showClockRollback=false
     @ScaledMetric(relativeTo:.largeTitle) private var timerFontSize=54
 
     var body:some View {
@@ -147,7 +148,17 @@ struct ActiveSessionView:View {
             } else { ContentUnavailableView("没有进行中的训练",systemImage:"timer") }
             Spacer()
         }.padding(24).navigationTitle("实时训练").navigationBarTitleDisplayMode(.inline)
+        .task {
+            while !Task.isCancelled {
+                if environment.activeSession?.hasClockRollback(at:Date()) == true { showClockRollback=true }
+                try? await Task.sleep(for:.seconds(1))
+            }
+        }
         .confirmationDialog("结束后将进入确认页",isPresented:$confirmFinish,titleVisibility:.visible){Button("结束并确认"){action{reviewDraft=try environment.finishTimer()}};Button("取消",role:.cancel){}}
+        .alert("检测到设备时间回拨",isPresented:$showClockRollback){
+            Button("按当前时间继续"){action{try environment.resolveClockRollback(continueRunning:true)}}
+            Button("安全暂停"){action{try environment.resolveClockRollback(continueRunning:false)}}
+        } message:{Text("当前时间早于计时开始时间。已累计时长不会改变，请选择重新建立计时基准或暂停。")}
         .sheet(item:$reviewDraft,onDismiss:{try? environment.refresh()}){draft in NavigationStack{WorkoutEditorView(environment:environment,draft:draft)}}
         .alert("计时操作失败",isPresented:Binding(get:{errorMessage != nil},set:{if !$0{errorMessage=nil}})){Button("好",role:.cancel){}}message:{Text(errorMessage ?? "未知错误")}
     }

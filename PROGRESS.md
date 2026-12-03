@@ -135,3 +135,5 @@
 - 新增 Windows/macOS 双端隐私安全扫描：拒绝运行时网络、WebView、CloudKit、HealthKit、定位、相机和通讯录 API，拒绝无关权限声明及被 Git 跟踪的证书、描述文件、私钥或令牌；GitHub Actions 增加无签名 Release 构建并上传日志。
 - Windows Tree-sitter/PBX、差异检查和双端隐私扫描 PASS；新增 XCTest/XCUITest、Release 构建待 GitHub Actions 验证。
 - M5 首轮云端验证：本地 commit `6a07493` 对应远端同 tree commit `6a5afd5`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47063605193`；隐私/密钥扫描 PASS、Debug 与无签名 Release 编译 PASS，25 个 Unit/Repository XCTest 全部 PASS，10000 会话/100000 明细纯统计耗时 `0.1557s`。3 个 XCUITest 中 2 个 PASS；标签审计测试误写“新增有氧记录”，产品真实标签为“新增有氧及其他记录”而失败，已修正测试字符串待复验。
+- M5 第二轮云端验证：远端 commit `829c832`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47064652039` SUCCESS；隐私/密钥扫描、Debug 编译、无签名 Release 构建、25 个 Unit/Repository XCTest 与 3 个 XCUITest 全部 PASS，最大辅助功能字号/深色模式导航及可访问标签审计通过。
+- A13 审计发现时钟回拨原实现仅静默截断负时间，未满足“提示确认”；已改为阻止暂停/结束并要求用户选择按当前时间重建基准或安全暂停，两种选择均保留已累计时长，新增 Repository 回归测试待云端验证。
