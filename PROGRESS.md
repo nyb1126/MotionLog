@@ -5,7 +5,7 @@
 | 阶段 | 状态 | 证据/阻塞 |
 |---|---|---|
 | M0 | PASS | T001–T003 工程、共享 Scheme、资源、真实空态导航和签名配置已创建；Windows 静态检查 PASS，Xcode 编译/签名 BLOCKED。 |
-| M1 | IN PROGRESS | SchemaV1、DTO、统一校验/计算、Repository、31 个动作 seed、辅助数据 CRUD 已实现；12 个既有 Unit/Repository XCTest 已云端 PASS，新增磁盘重开与级联删除测试待云端验证。 |
+| M1 | PASS | SchemaV1、DTO、统一校验/计算、Repository、31 个动作 seed、辅助数据 CRUD 已实现；磁盘重开、seed 幂等、同 UUID 更新和级联删除均由云端 XCTest 验证通过。 |
 | M2 | IN PROGRESS | 三类录入、历史查询/详情/编辑/复制/删除、草稿恢复、单活动计时状态机已实现；Xcode/UI 测试 NOT RUN。 |
 | M3 | IN PROGRESS | 周/月/年真实统计、身体记录、目标、计划、课程包、动作库、训练模板与偏好设置已实现；课程关联、计划 occurrence 和本地通知对账已落地，个人纪录与完整统计仍未完成。 |
 | M4 | IN PROGRESS | ZIPFoundation 0.9.21 已精确锁定；四类 CSV+ZIP 系统分享已实现；完整备份 DTO、导入事务与加密尚未实现。 |
@@ -67,6 +67,7 @@
 - 当前 Windows 静态检查待执行；两项新增 XCTest 待 GitHub Actions macOS runner 编译运行，验证通过后将 M1 标记 PASS。
 - M1 首轮云端验证：commit `11633e8`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47008227441`；工程编译成功，磁盘 store 重开测试 PASS；14 个 Unit/Repository 测试中仅级联测试因 fixture 把结束时间设在固定时钟未来而被真实业务校验拒绝，UI 测试未影响结论。已修正 fixture 为 `now - 30 分钟` 至 `now`，不放宽业务校验，待复验。
 - M1 第二轮云端验证：commit `c396ce5`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47008762592`；编译和 XCUITest PASS，级联测试推进到计划关联校验；因 fixture 固定在 00:00，开始时间减 30 分钟后归属前一天而与计划日期不一致。已把该测试时钟移到当天 01:00，使训练区间与计划归属日一致，待复验。
+- M1 最终云端验证：commit `069df88d672c1931f769969104a977e286dcfda4`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47009440881`；GitHub-hosted macOS/Xcode 作业 1 分 59 秒 SUCCESS，14 个 Unit/Repository XCTest 与 1 个 XCUITest 全部 PASS，Artifact `ios-ci-12` 已生成。T101–T104 退出条件中的磁盘重开、seed 幂等、更新去重与删除关联均有真实测试证据，M1 标记 PASS。
 
 ## 2026-12-02 M1–M4 首轮实现
 
