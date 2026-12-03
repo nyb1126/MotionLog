@@ -115,3 +115,4 @@
 - 新增 `.motionlog` 明文 ZIP 导出和严格读取：根目录只允许 `manifest.json`、`data.json`，校验格式版本、数组数量、SHA-256、UUID 唯一性、引用关系、100MB 文件/200MB 解压/实体数量上限。
 - 新增可选密码封装：`MLOGENC1` 魔数、16-byte 随机 salt、12-byte nonce、PBKDF2-HMAC-SHA256 600000 次、AES-GCM 和 AAD；密码不持久化，错误密码与损坏统一拒绝。
 - 新增明文/加密解码、错误密码、损坏文件无效化 XCTest；Windows Tree-sitter/PBX/差异检查 PASS，待 GitHub Actions macOS/Xcode 验证后继续 T403–T404 导入预览与事务恢复。
+- 首轮云端验证：commit `776c186c8b65040fc74a9744e409d058c1e84fe3`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47047703493` 在 Swift 编译阶段失败；完整日志定位为导出入口缺少 MainActor 隔离，以及 CommonCrypto 的 Swift 类型名应为 `CCPBKDFAlgorithm`。已按平台 API 修正，未削减加密参数或测试覆盖，待复验。

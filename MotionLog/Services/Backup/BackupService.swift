@@ -41,7 +41,7 @@ enum BackupService {
     private static let maxExpandedBytes=200*1024*1024
     private static let settingsID=UUID(uuidString:"00000000-0000-0000-0000-000000000001")!
 
-    static func export(container:ModelContainer,password:String?=nil,now:Date=Date())throws->URL {
+    @MainActor static func export(container:ModelContainer,password:String?=nil,now:Date=Date())throws->URL {
         if let password, password.count < 8{throw AppError.validation([.init(field:"password",code:"length",message:"备份密码至少 8 个字符")])}
         let payload=try snapshot(container:container)
         let encoder=JSONEncoder();encoder.dateEncodingStrategy = .iso8601;encoder.outputFormatting=[.sortedKeys]
@@ -130,7 +130,7 @@ enum BackupService {
     }
     private static func deriveKey(password:String,salt:Data)throws->SymmetricKey {
         var key=Data(count:32);let passwordBytes=Array(password.utf8)
-        let status=key.withUnsafeMutableBytes{keyPtr in salt.withUnsafeBytes{saltPtr in passwordBytes.withUnsafeBytes{passwordPtr in CCKeyDerivationPBKDF(CCPBKDF(kCCPBKDF2),passwordPtr.bindMemory(to:Int8.self).baseAddress,passwordBytes.count,saltPtr.bindMemory(to:UInt8.self).baseAddress,salt.count,CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),600_000,keyPtr.bindMemory(to:UInt8.self).baseAddress,32)}}}
+        let status=key.withUnsafeMutableBytes{keyPtr in salt.withUnsafeBytes{saltPtr in passwordBytes.withUnsafeBytes{passwordPtr in CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2),passwordPtr.bindMemory(to:Int8.self).baseAddress,passwordBytes.count,saltPtr.bindMemory(to:UInt8.self).baseAddress,salt.count,CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),600_000,keyPtr.bindMemory(to:UInt8.self).baseAddress,32)}}}
         guard status == kCCSuccess else{throw AppError.corruptBackup("无法派生加密密钥")};return SymmetricKey(data:key)
     }
     private static func random(_ count:Int)throws->Data{var data=Data(count:count);let status=data.withUnsafeMutableBytes{SecRandomCopyBytes(kSecRandomDefault,count,$0.baseAddress!)};guard status == errSecSuccess else{throw AppError.corruptBackup("无法生成安全随机数")};return data}
