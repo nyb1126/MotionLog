@@ -16,4 +16,22 @@ final class MotionLogUITests: XCTestCase {
         for _ in 0..<4 where !saveButton.exists { app.swipeUp() }
         XCTAssertTrue(saveButton.waitForExistence(timeout: 2))
     }
+
+    func testAccessibilityLabelsOnFirstLaunch() throws {
+        let app=XCUIApplication();app.launchArguments=["-ui-testing-reset-store"];app.launch()
+        XCTAssertTrue(app.navigationBars["今日"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.buttons["新增游泳记录"].isHittable)
+        XCTAssertTrue(app.buttons["新增力量记录"].isHittable)
+        XCTAssertTrue(app.buttons["新增有氧记录"].isHittable)
+        try app.performAccessibilityAudit(for:.sufficientElementDescription)
+    }
+
+    func testAccessibilityExtraLargeTextAndDarkModeNavigation() throws {
+        let app=XCUIApplication()
+        app.launchArguments=["-ui-testing-reset-store","-UIPreferredContentSizeCategoryName","UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge","-AppleInterfaceStyle","Dark"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["今日"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.buttons["新增游泳记录"].isHittable)
+        for title in ["记录","统计","我的"]{app.tabBars.buttons[title].tap();XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout:3),"大字体下无法打开 \(title)")}
+    }
 }

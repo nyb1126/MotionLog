@@ -9,7 +9,7 @@
 | M2 | PASS | 三类录入及明细、历史查询/日期筛选/详情/编辑/复制/删除、草稿恢复、动作搜索/上次成绩和单活动计时状态机均已实现；CRUD、计时冷启动恢复及 UI 回归已云端 PASS。 |
 | M3 | PASS | 完整区间统计、上期比较、个人纪录、身体记录、目标、计划、课程关联、模板及通知对账已实现；fixture、重算、联动、时区与重复计划测试云端通过。 |
 | M4 | PASS | 完整 ZIP/hash DTO、PBKDF2 + AES-GCM、预览、幂等合并、覆盖恢复、恢复快照、CSV、系统导出/导入 UI 已实现；往返、错误密码、损坏不改库和新容器恢复云端 PASS。 |
-| M5 | TODO | 未实施 |
+| M5 | IN PROGRESS | 深色/Dynamic Type 改进、无障碍 UI 回归、1 万会话/10 万明细压力测试、Release 构建与隐私安全扫描正在实施。 |
 | M6 | TODO | Mac/账号/设备签名待确认 |
 
 每次更新附日期、任务 ID、修改文件、运行命令、实际结果、失败原因、剩余工作。下次从未完成任务继续。
@@ -126,3 +126,11 @@
 - 完整备份 UI 验证：commit `ad97061`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47050379272` SUCCESS；24 个 Unit/Repository XCTest 与 1 个 XCUITest 全部 PASS。
 - 将 ZIP/JSON/PBKDF2/AES-GCM 生成和备份解码移入 `Task.detached`，主线程只执行 SwiftData 快照、预览和提交；避免大文件与 600000 次密钥派生冻结界面。待下一次云端并发检查与回归验证后评估 M4 退出条件。
 - M4 最终验证：commit `737a0c9`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47051090199` SUCCESS；后台加密/解密通过严格并发编译，24 个 Unit/Repository XCTest 与 1 个 XCUITest 全部 PASS。结合 Run #22、#24、#25，T401–T405 退出条件全部具备真实云端证据，M4 标记 PASS。
+
+## 2026-12-03 M5 T501–T504 质量与安全回归
+
+- 设计色改为随浅色/深色界面动态切换的高对比语义色；活动计时大数字使用 `@ScaledMetric`、单行缩放下限，避免辅助功能字号下裁切。
+- 新增 XCUITest：首启关键操作可访问标签审计，以及最大辅助功能字号 + 深色模式下四个主导航可达性回归。
+- 新增纯计算压力测试：构造 10000 个 completed 会话和 100000 个力量明细，验证统计结果并记录云端模拟器耗时，1 秒阈值仅作为云端回归线，不能代替目标 iPhone 实测。
+- 新增 Windows/macOS 双端隐私安全扫描：拒绝运行时网络、WebView、CloudKit、HealthKit、定位、相机和通讯录 API，拒绝无关权限声明及被 Git 跟踪的证书、描述文件、私钥或令牌；GitHub Actions 增加无签名 Release 构建并上传日志。
+- Windows Tree-sitter/PBX、差异检查和双端隐私扫描 PASS；新增 XCTest/XCUITest、Release 构建待 GitHub Actions 验证。

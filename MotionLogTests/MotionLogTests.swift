@@ -149,6 +149,19 @@ final class MotionLogTests: XCTestCase {
         XCTAssertEqual(MetricCalculator.goalProgress(goal:goal,drafts:drafts,now:now,calendar:calendar),2)
     }
 
+    func testTenThousandSessionsAndHundredThousandDetailsPerformance() {
+        let exerciseID=UUID();let start=ISO8601DateFormatter().date(from:"2026-01-01T08:00:00Z")!
+        let set=StrengthSetDraft(exerciseId:exerciseID,exerciseName:"压力测试动作",metricMode:.weighted,kind:.work,weightKg:20,reps:10,completed:true)
+        let drafts=(0..<10_000).map{index->WorkoutDraft in var draft=WorkoutDraft(type:.strength);draft.status = .completed;draft.startAt=start.addingTimeInterval(Double(index%30)*86400);draft.endAt=draft.startAt.addingTimeInterval(1800);draft.zoneID="UTC";draft.durationSec=1800;draft.strengthSets=Array(repeating:set,count:10).enumerated().map{position,value in var copy=value;copy.id=UUID();copy.note="组 \(position)";return copy};return draft}
+        let before=CFAbsoluteTimeGetCurrent()
+        let report=MetricCalculator.analytics(drafts:drafts,range:AnalyticsDateRange(startDay:"2026-01-01",endDay:"2026-01-30"))
+        let elapsed=CFAbsoluteTimeGetCurrent()-before
+        print(String(format:"PERF analytics 10000 sessions / 100000 details: %.4f seconds",elapsed))
+        XCTAssertEqual(report.sessions,10_000)
+        XCTAssertEqual(report.strengthRecords.first?.totalVolumeKg,20_000_000)
+        XCTAssertLessThan(elapsed,1.0,"云端模拟器纯计算超过 1 秒；真机仍需另行记录")
+    }
+
     private func fixtureDrafts() -> [WorkoutDraft] {
         let formatter = ISO8601DateFormatter()
         var swim = WorkoutDraft(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, type: .swim)
