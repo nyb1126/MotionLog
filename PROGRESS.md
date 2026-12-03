@@ -116,3 +116,4 @@
 - 新增可选密码封装：`MLOGENC1` 魔数、16-byte 随机 salt、12-byte nonce、PBKDF2-HMAC-SHA256 600000 次、AES-GCM 和 AAD；密码不持久化，错误密码与损坏统一拒绝。
 - 新增明文/加密解码、错误密码、损坏文件无效化 XCTest；Windows Tree-sitter/PBX/差异检查 PASS，待 GitHub Actions macOS/Xcode 验证后继续 T403–T404 导入预览与事务恢复。
 - 首轮云端验证：commit `776c186c8b65040fc74a9744e409d058c1e84fe3`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47047703493` 在 Swift 编译阶段失败；完整日志定位为导出入口缺少 MainActor 隔离，以及 CommonCrypto 的 Swift 类型名应为 `CCPBKDFAlgorithm`。已按平台 API 修正，未削减加密参数或测试覆盖，待复验。
+- 第二轮云端验证：commit `6f37d37f31172fdfe06d39a739f373e07d57a609`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47048064467` 已编译成功；23 个 Unit/Repository XCTest 中 22 个 PASS，XCUITest PASS。唯一失败暴露同一秒连续导出明文与加密备份会产生同名路径并互相覆盖，现改为时间戳加随机唯一后缀，待复验。

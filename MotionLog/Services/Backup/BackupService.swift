@@ -54,8 +54,8 @@ enum BackupService {
         try manifestData.write(to:root.appendingPathComponent("manifest.json"),options:.atomic)
         try payloadData.write(to:root.appendingPathComponent("data.json"),options:.atomic)
         let formatter=DateFormatter();formatter.locale=Locale(identifier:"en_US_POSIX");formatter.dateFormat="yyyyMMdd-HHmmss"
-        let output=FileManager.default.temporaryDirectory.appendingPathComponent("MotionLog-\(formatter.string(from:now)).motionlog")
-        if FileManager.default.fileExists(atPath:output.path){try FileManager.default.removeItem(at:output)}
+        let unique=UUID().uuidString.prefix(8).lowercased()
+        let output=FileManager.default.temporaryDirectory.appendingPathComponent("MotionLog-\(formatter.string(from:now))-\(unique).motionlog")
         let zip=FileManager.default.temporaryDirectory.appendingPathComponent("MotionLog-\(UUID().uuidString).zip")
         defer{try? FileManager.default.removeItem(at:zip)}
         try FileManager.default.zipItem(at:root,to:zip,shouldKeepParent:false,compressionMethod:.deflate)
