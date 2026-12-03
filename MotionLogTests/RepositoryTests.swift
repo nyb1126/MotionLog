@@ -312,6 +312,32 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(try coldRepository.fetchDraft(id: workoutID)?.status, .draft)
     }
 
+    func testClockRollbackRequiresExplicitResolutionWithoutChangingAccumulatedTime() throws {
+        let container = try makeContainer()
+        let start = Date(timeIntervalSince1970: 1_796_299_200)
+        let firstRepository = WorkoutRepository(container: container, clock: FixedClock(date: start))
+        try firstRepository.prepareStore()
+        var draft = WorkoutDraft(type: .cardio)
+        draft.cardioSubtype = .run
+        _ = try firstRepository.startTimer(draft)
+
+        let rolledBack = start.addingTimeInterval(-300)
+        let affectedRepository = WorkoutRepository(container: container, clock: FixedClock(date: rolledBack))
+        let affected = try XCTUnwrap(affectedRepository.activeSession())
+        XCTAssertTrue(affected.hasClockRollback(at: rolledBack))
+        XCTAssertEqual(affected.elapsed(at: rolledBack), 0)
+        XCTAssertThrowsError(try affectedRepository.pauseTimer())
+
+        let paused = try affectedRepository.resolveClockRollback(continueRunning: false)
+        XCTAssertEqual(paused.status, .paused)
+        XCTAssertNil(paused.runningSince)
+        XCTAssertEqual(paused.accumulatedSec, 0)
+
+        let normalRepository = WorkoutRepository(container: container, clock: FixedClock(date: rolledBack.addingTimeInterval(60)))
+        XCTAssertThrowsError(try normalRepository.resolveClockRollback(continueRunning: true))
+        XCTAssertEqual(try normalRepository.activeSession()?.elapsed(at: rolledBack.addingTimeInterval(60)), 0)
+    }
+
     private func completedDraft(type: SportType, now: Date) -> WorkoutDraft {
         var draft = WorkoutDraft(type: type)
         draft.status = .completed

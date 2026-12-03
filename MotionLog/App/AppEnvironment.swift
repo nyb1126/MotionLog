@@ -78,6 +78,7 @@ final class AppEnvironment {
     func startTimer(_ draft:WorkoutDraft) throws { activeSession=try repository.startTimer(draft); try refresh() }
     func pauseTimer() throws { activeSession=try repository.pauseTimer() }
     func resumeTimer() throws { activeSession=try repository.resumeTimer() }
+    func resolveClockRollback(continueRunning:Bool) throws { activeSession=try repository.resolveClockRollback(continueRunning:continueRunning) }
     func finishTimer() throws -> WorkoutDraft { let draft=try repository.finishTimer(); try refresh(); return draft }
     func saveSettings(_ value:AppSettingsDTO)throws{try supportingRepository.saveSettings(value);settings=value}
     func newDraft(type:SportType)->WorkoutDraft{var draft=WorkoutDraft(type:type);draft.poolLengthM=settings.defaultPoolLengthM;return draft}
