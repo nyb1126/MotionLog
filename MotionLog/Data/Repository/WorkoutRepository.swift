@@ -140,7 +140,7 @@ final class WorkoutRepository {
         if let session = try activeSession(), session.hasClockRollback(at: clock.now()) {
             throw AppError.validation([.init(field:"clock",code:"rollback",message:"检测到设备时间早于计时开始时间，请先确认如何继续计时")])
         }
-        try mutateTimer(status:.paused) { timer, now in
+        return try mutateTimer(status:.paused) { timer, now in
             if let since=timer.runningSince { timer.accumulatedSec += max(0, now.timeIntervalSince(since)) }
             timer.runningSince=nil
         }
