@@ -1,6 +1,10 @@
 import Foundation
 
 enum WorkoutValidator {
+    static func durationSeconds(from startAt:Date,to endAt:Date)->Int {
+        max(0,Int(endAt.timeIntervalSince(startAt).rounded(.down)))
+    }
+
     static func validate(_ draft: WorkoutDraft, clock: any Clock = SystemClock()) -> [ValidationIssue] {
         var issues: [ValidationIssue] = []
         let now = clock.now().addingTimeInterval(60)

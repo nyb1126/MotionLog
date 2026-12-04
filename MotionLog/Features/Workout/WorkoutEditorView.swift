@@ -4,8 +4,7 @@ struct WorkoutEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Bindable var environment: AppEnvironment
     @State private var draft: WorkoutDraft
-    @State private var durationMinutes: Int
-    @State private var movingMinutes: Int
+    @State private var endTime: Date
     @State private var selectedExerciseID: UUID?
     @State private var previousPerformance: StrengthPerformanceDTO?
     @State private var errorMessage: String?
@@ -19,8 +18,7 @@ struct WorkoutEditorView: View {
     init(environment: AppEnvironment, draft: WorkoutDraft) {
         self.environment = environment
         _draft = State(initialValue: draft)
-        _durationMinutes = State(initialValue: max(0, draft.durationSec / 60))
-        _movingMinutes = State(initialValue: max(0, (draft.movingSec ?? 0) / 60))
+        _endTime = State(initialValue: draft.endAt ?? draft.startAt.addingTimeInterval(TimeInterval(max(0,draft.durationSec))))
         _selectedExerciseID = State(initialValue: environment.exercises.first?.id)
     }
 
@@ -29,10 +27,14 @@ struct WorkoutEditorView: View {
             Section("基本信息") {
                 TextField("标题（可选）", text: $draft.title)
                 DatePicker("开始时间", selection: $draft.startAt, in: ...Date())
-                Stepper("总时长：\(durationMinutes) 分钟", value: $durationMinutes, in: 0...1440)
-                Stepper("运动时长：\(movingMinutes == 0 ? "未填写" : "\(movingMinutes) 分钟")", value: $movingMinutes, in: 0...durationMinutes)
+                    .onChange(of:draft.startAt){oldValue,newValue in
+                        if endTime <= oldValue.addingTimeInterval(1) || endTime < newValue { endTime=newValue }
+                    }
+                DatePicker("结束时间",selection:$endTime,in:draft.startAt...Date())
+                LabeledContent("运动时长（自动计算）",value:calculatedDurationSec.durationText)
                 TextField("场馆（可选）", text: $draft.venue)
-                Stepper("RPE：\(draft.rpe.map { String($0) } ?? "未填写")", value: optionalInt($draft.rpe, defaultValue: 5), in: 1...10)
+                Stepper("主观强度（RPE）：\(draft.rpe.map { String($0) } ?? "未填写")", value: optionalInt($draft.rpe, defaultValue: 5), in: 1...10)
+                Text("1 表示非常轻松，10 表示达到极限。").font(.footnote).foregroundStyle(.secondary)
             }
 
             switch draft.type {
@@ -123,6 +125,8 @@ struct WorkoutEditorView: View {
             }
         }
         Section("学习记录") {
+            Text("请按 1～5 分评价本次技术表现：1 表示需要重点练习，5 表示表现很好。评分为个人主观记录，不代表次数。")
+                .font(.footnote).foregroundStyle(.secondary)
             TextField("教练建议（可选）", text: $draft.coachNote, axis: .vertical)
             ScorePicker(title: "换气", value: $draft.breathingScore)
             ScorePicker(title: "打腿", value: $draft.kickScore)
@@ -220,12 +224,14 @@ struct WorkoutEditorView: View {
     private func save(completed: Bool) {
         isSaving = true
         defer { isSaving = false }
-        draft.durationSec = durationMinutes * 60
-        draft.movingSec = movingMinutes > 0 ? movingMinutes * 60 : nil
+        draft.durationSec = calculatedDurationSec
+        draft.movingSec = calculatedDurationSec > 0 ? calculatedDurationSec : nil
         draft.status = completed ? .completed : .draft
-        draft.endAt = completed ? draft.startAt.addingTimeInterval(TimeInterval(draft.durationSec)) : nil
+        draft.endAt = completed ? endTime : nil
         do { try environment.save(draft); dismiss() } catch { errorMessage = error.localizedDescription }
     }
+
+    private var calculatedDurationSec:Int { WorkoutValidator.durationSeconds(from:draft.startAt,to:endTime) }
 
     private func startTimer() {
         isSaving=true; defer{isSaving=false}

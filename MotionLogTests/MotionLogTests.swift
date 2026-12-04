@@ -4,6 +4,13 @@ import XCTest
 final class MotionLogTests: XCTestCase {
     private let now = ISO8601DateFormatter().date(from: "2026-12-02T12:00:00Z")!
 
+    func testWorkoutDurationIsCalculatedFromStartAndEndTimes() {
+        let start=Date(timeIntervalSince1970:1_800_000_000)
+        XCTAssertEqual(WorkoutValidator.durationSeconds(from:start,to:start.addingTimeInterval(3_600)),3_600)
+        XCTAssertEqual(WorkoutValidator.durationSeconds(from:start,to:start.addingTimeInterval(3_630.9)),3_630)
+        XCTAssertEqual(WorkoutValidator.durationSeconds(from:start,to:start.addingTimeInterval(-60)),0)
+    }
+
     func testSwimSetMetricsUseOnlyPairedDistance() {
         var draft = WorkoutDraft(type: .swim)
         draft.swimMode = .sets

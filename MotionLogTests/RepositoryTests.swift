@@ -218,7 +218,7 @@ final class RepositoryTests: XCTestCase {
         XCTAssertEqual(first.strengthSets.first?.weightKg, 30)
     }
 
-    func testDiskStoreReopensWithWorkoutAndScalarCollectionsIntact() throws {
+    func testVersionUpdateReopensDiskStorePreservingWorkoutPlanCourseAndSettings() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("MotionLogRepositoryTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -243,6 +243,8 @@ final class RepositoryTests: XCTestCase {
             draft.quickEquipment = [.board, .fins]
             _ = try repository.save(draft)
             try support.savePlan(title: "重开测试", type: .swim, startDay: "2026-12-03", endDay: nil, hour: 8, minute: 30, weekdays: [1, 3, 5], reminderEnabled: false, leadMinutes: 10, note: "")
+            try support.saveCoursePack(name:"升级保留课程",purchased:20,bonus:2,priorUsed:3,purchasedAt:now,priceFen:2_000_00,note:"升级前数据")
+            try support.saveSettings(AppSettingsDTO(appearance:"dark",defaultPoolLengthM:50,defaultRestSec:120,autoRestEnabled:false,backupReminderDays:14,lastExportAt:now))
         }
 
         do {
@@ -253,6 +255,13 @@ final class RepositoryTests: XCTestCase {
             XCTAssertEqual(restored.quickDistanceM, 800)
             XCTAssertEqual(restored.quickEquipment, [.board, .fins])
             XCTAssertEqual(try support.plans().first?.weekdays, [1, 3, 5])
+            XCTAssertEqual(try support.coursePacks().first?.name,"升级保留课程")
+            XCTAssertEqual(try support.coursePacks().first?.remaining,19)
+            XCTAssertEqual(try support.settings().appearance,"dark")
+            XCTAssertEqual(try support.settings().defaultPoolLengthM,50)
+            let report=MetricCalculator.analytics(drafts:try repository.exportDrafts(),range:AnalyticsDateRange(startDay:"2026-12-03",endDay:"2026-12-03"))
+            XCTAssertEqual(report.sessions,1)
+            XCTAssertEqual(report.swimDistanceM,800)
             XCTAssertEqual(try repository.exercises().count, 31)
         }
     }

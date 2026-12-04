@@ -1,6 +1,8 @@
 # 开发进度（由 Codex 更新）
 当前状态：M0–M5 已通过 GitHub Actions macOS/Xcode 编译与测试；当前主机为 Windows，进入 M6 云端打包与真机签名验收。真机签名和正式 IPA 仍需实际 Apple 签名环境。
 
+当前待发布版本：Version `1.0.1` / Build `2`；Bundle ID 保持 `com.example.motionlog` 不变。
+
 云端验证策略：已配置 GitHub Actions `macos-15` 日常 CI 和手动 IPA 工作流；需要将仓库推送到 GitHub 后取得首次真实 run。以后每阶段必须用对应 commit 的云端编译、XCTest/XCUITest 结果更新本文件，不能只依赖 Windows 静态检查。
 | 阶段 | 状态 | 证据/阻塞 |
 |---|---|---|
@@ -154,3 +156,10 @@
 - 正式签名 job 已配置 GitHub Secrets/Environment 注入及临时钥匙串清理；当前未提供有效证书、P12 密码、provisioning profile、Team ID、正式 Bundle ID 和目标设备 UDID，因此正式签名 IPA、A29–A31 真机安装/升级/换机验收继续标记 NOT RUN。
 - M5 收尾仓库验证：远端 commit `0faf298`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47070147402` SUCCESS；最终仓库 tree 的隐私扫描、Debug/无签名 Release 构建、Unit/Repository XCTest 与 3 个 XCUITest 全部 PASS。
 - T601 未签名设备包：手动工作流 Run `https://github.com/nyb1126/MotionLog/actions/runs/47070698103` SUCCESS；`Build unsigned IPA` 的 Release iphoneos 编译、封装和 Artifact 上传均 PASS，签名 job 按输入跳过。产物已下载至 `D:\owner\MotionLog\artifacts\MotionLog-unsigned.ipa`（2,160,504 bytes），SHA-256 `059aa355f237adb6e44739b6e4bed44562ff51c77370454c150dee461f12cc43` 与工作流生成值一致；ZIP 结构包含 `Payload/MotionLog.app/MotionLog`。该包未签名，不能直接安装。
+
+## 2026-12-04 Version 1.0.1 / Build 2 表单体验更新
+
+- 保持 Bundle ID `com.example.motionlog` 不变；Version 从 `1.0.0` 更新为 `1.0.1`，Build Number 从 `1` 递增为 `2`。
+- 通用训练表单新增结束时间，用开始/结束时间自动计算并只读显示运动时长；移除总时长和运动时长逐分钟 Stepper。保存完成记录时 `durationSec`、`movingSec` 使用计算结果，`endAt` 使用用户选择值。
+- RPE 名称改为“主观强度（RPE）”，增加 1＝非常轻松、10＝达到极限的说明；游泳学习记录增加 1～5 分含义和“不是次数”的提示。
+- 本次不修改 SwiftData Schema。扩展磁盘数据库重开测试，验证旧库中的训练 UUID/距离与统计、计划星期、课程余量、个人设置和 seed 在版本升级后完整保留。源码变更、云端 CI 与新版 IPA 待验证，未验证前不替换现有交付包。
