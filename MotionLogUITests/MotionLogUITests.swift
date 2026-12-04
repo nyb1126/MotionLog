@@ -12,7 +12,7 @@ final class MotionLogUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["今日"].waitForExistence(timeout: 5))
         app.buttons["新增游泳记录"].tap()
         XCTAssertTrue(app.navigationBars["新增游泳"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.datePickers["结束时间"].exists)
+        XCTAssertTrue(app.staticTexts["结束时间"].exists)
         XCTAssertTrue(app.staticTexts["运动时长（自动计算）"].exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format:"label CONTAINS '主观强度（RPE）'" )).firstMatch.exists)
         let saveButton = app.buttons["save-completed-workout"]

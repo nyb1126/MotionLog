@@ -259,7 +259,7 @@ final class RepositoryTests: XCTestCase {
             XCTAssertEqual(try support.coursePacks().first?.remaining,19)
             XCTAssertEqual(try support.settings().appearance,"dark")
             XCTAssertEqual(try support.settings().defaultPoolLengthM,50)
-            let report=MetricCalculator.analytics(drafts:try repository.exportDrafts(),range:AnalyticsDateRange(startDay:"2026-12-03",endDay:"2026-12-03"))
+            let report=MetricCalculator.analytics(drafts:try repository.exportDrafts(),range:AnalyticsDateRange(startDay:"2026-12-02",endDay:"2026-12-03"))
             XCTAssertEqual(report.sessions,1)
             XCTAssertEqual(report.swimDistanceM,800)
             XCTAssertEqual(try repository.exercises().count, 31)

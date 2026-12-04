@@ -163,3 +163,4 @@
 - 通用训练表单新增结束时间，用开始/结束时间自动计算并只读显示运动时长；移除总时长和运动时长逐分钟 Stepper。保存完成记录时 `durationSec`、`movingSec` 使用计算结果，`endAt` 使用用户选择值。
 - RPE 名称改为“主观强度（RPE）”，增加 1＝非常轻松、10＝达到极限的说明；游泳学习记录增加 1～5 分含义和“不是次数”的提示。
 - 本次不修改 SwiftData Schema。扩展磁盘数据库重开测试，验证旧库中的训练 UUID/距离与统计、计划星期、课程余量、个人设置和 seed 在版本升级后完整保留。源码变更、云端 CI 与新版 IPA 待验证，未验证前不替换现有交付包。
+- 1.0.1 首轮云端验证：commit `b8d6dfb`，Run `https://github.com/nyb1126/MotionLog/actions/runs/47248503944`；隐私扫描、Debug 编译和无签名 Release 构建 PASS，30 个 Unit/Repository 测试中 28 个 PASS。升级测试的记录已成功重开，但固定样本从 12 月 3 日 00:00 向前 30 分钟实际归属 12 月 2 日，原断言只统计 12 月 3 日而失败；已修正统计范围。3 个 XCUITest 中 2 个 PASS，新增结束时间控件在 SwiftUI 中未暴露为 `datePickers` 类型；改为验证真实可见标签，待复验。
